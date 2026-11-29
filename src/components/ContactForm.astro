@@ -1,0 +1,215 @@
+---
+import { services } from '../data/services';
+import { EMAIL } from '../lib/seo';
+
+const endpoint = import.meta.env.PUBLIC_FORM_ENDPOINT ?? '';
+const timelines = [
+  { v: 'asap', l: 'As soon as possible' },
+  { v: '1-3m', l: '1–3 months' },
+  { v: '3-6m', l: '3–6 months' },
+  { v: 'flexible', l: 'Flexible' },
+];
+---
+<div class="enquiry" data-enquiry-root>
+  <form class="form" method="post" action={endpoint} novalidate data-enquiry data-endpoint={endpoint}>
+    <div class="form__progress" aria-hidden="true"><span></span></div>
+    <p class="label form__step-label" aria-live="polite"><span data-step-now>1</span> / 4</p>
+
+    <fieldset class="step" data-step="1" aria-describedby="err-services">
+      <legend class="step__title h3" tabindex="-1">Which services do you need?</legend>
+      <div class="chips">
+        {services.map((s) => (
+          <label class="chip"><input type="checkbox" name="services" value={s.name} /><span>{s.name}</span></label>
+        ))}
+      </div>
+      <p class="err" id="err-services" hidden></p>
+    </fieldset>
+
+    <fieldset class="step" data-step="2">
+      <legend class="step__title h3" tabindex="-1">What are you building?</legend>
+      <label class="field">
+        <span class="field__label">Tell us about your project</span>
+        <textarea name="description" rows="6" maxlength="2000" aria-describedby="err-description" placeholder="Goals, audience, links you like, anything useful…"></textarea>
+      </label>
+      <p class="err" id="err-description" hidden></p>
+    </fieldset>
+
+    <fieldset class="step" data-step="3" aria-describedby="err-timeline">
+      <legend class="step__title h3" tabindex="-1">When do you want to launch?</legend>
+      <div class="chips">
+        {timelines.map((t) => (
+          <label class="chip"><input type="radio" name="timeline" value={t.v} /><span>{t.l}</span></label>
+        ))}
+      </div>
+      <p class="err" id="err-timeline" hidden></p>
+    </fieldset>
+
+    <fieldset class="step" data-step="4">
+      <legend class="step__title h3" tabindex="-1">How can we reach you?</legend>
+      <div class="fields">
+        <label class="field"><span class="field__label">Your name</span><input name="name" autocomplete="name" aria-describedby="err-name" /></label>
+        <p class="err" id="err-name" hidden></p>
+        <label class="field"><span class="field__label">Email</span><input name="email" type="email" autocomplete="email" aria-describedby="err-email" /></label>
+        <p class="err" id="err-email" hidden></p>
+        <label class="field"><span class="field__label">Company (optional)</span><input name="company" autocomplete="organization" /></label>
+        <label class="field"><span class="field__label">Country</span><input name="country" autocomplete="country-name" aria-describedby="err-country" /></label>
+        <p class="err" id="err-country" hidden></p>
+        <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+      </div>
+    </fieldset>
+
+    <div class="form__alert" role="alert" hidden>
+      <span data-alert-text></span> You can also email us directly at <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
+    </div>
+
+    <div class="form__nav">
+      <button type="button" class="btn btn--ghost" data-back>Back</button>
+      <button type="button" class="btn" data-next>Next</button>
+      <button type="submit" class="btn btn--lime" data-submit>Send enquiry</button>
+    </div>
+  </form>
+
+  <div class="done" data-done hidden tabindex="-1">
+    <h2 class="mega-title done__title">Thank you<span class="star">*</span></h2>
+    <p class="lede">We've got your enquiry and will reply within one working day.</p>
+  </div>
+</div>
+
+<script>
+  import { gsap } from 'gsap';
+  import { onPage } from '../scripts/motion/transitions';
+  import { getPrefs } from '../scripts/motion/prefs';
+  import { validateStep, submitEnquiry, type Enquiry, type Step, type Errors } from '../lib/form';
+
+  onPage(() => {
+    const form = document.querySelector<HTMLFormElement>('[data-enquiry]');
+    if (!form) return;
+    const root = form.closest<HTMLElement>('[data-enquiry-root]')!;
+    const steps = [...form.querySelectorAll<HTMLElement>('[data-step]')];
+    const back = form.querySelector<HTMLButtonElement>('[data-back]')!;
+    const next = form.querySelector<HTMLButtonElement>('[data-next]')!;
+    const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+    const alert = form.querySelector<HTMLElement>('.form__alert')!;
+    const bar = form.querySelector<HTMLElement>('.form__progress span')!;
+    const reduced = getPrefs().reducedMotion;
+    let step: Step = 1;
+    let sending = false;
+
+    const data = (): Enquiry => {
+      const fd = new FormData(form);
+      return {
+        services: fd.getAll('services').map(String),
+        description: String(fd.get('description') ?? ''),
+        timeline: String(fd.get('timeline') ?? '') as Enquiry['timeline'],
+        name: String(fd.get('name') ?? ''),
+        email: String(fd.get('email') ?? ''),
+        company: String(fd.get('company') ?? ''),
+        country: String(fd.get('country') ?? ''),
+        website: String(fd.get('website') ?? ''),
+      };
+    };
+
+    const showErrors = (errs: Errors) => {
+      form.querySelectorAll<HTMLElement>('.err').forEach((p) => { p.hidden = true; p.textContent = ''; });
+      form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+      for (const [k, msg] of Object.entries(errs)) {
+        const p = form.querySelector<HTMLElement>(`#err-${k}`);
+        if (p) { p.textContent = msg; p.hidden = false; }
+        form.querySelector(`[name="${k}"]`)?.setAttribute('aria-invalid', 'true');
+      }
+      return Object.keys(errs).length === 0;
+    };
+
+    const show = (n: Step, focus = true) => {
+      step = n;
+      steps.forEach((s) => (s.hidden = Number(s.dataset.step) !== n));
+      back.hidden = n === 1;
+      next.hidden = n === 4;
+      submit.hidden = n !== 4;
+      form.querySelector('[data-step-now]')!.textContent = String(n);
+      gsap.to(bar, { scaleX: n / 4, duration: reduced ? 0 : 0.6, ease: 'expo.out' });
+      const cur = steps[n - 1];
+      if (!reduced) gsap.fromTo(cur, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'expo.out' });
+      if (focus) cur.querySelector<HTMLElement>('.step__title')?.focus();
+    };
+
+    const onNext = () => { if (showErrors(validateStep(step, data()))) show((step + 1) as Step); };
+    const onBack = () => { showErrors({}); show((step - 1) as Step); };
+    const onSubmit = async (e: SubmitEvent) => {
+      e.preventDefault();
+      if (sending) return;
+      const d = data();
+      for (const s of [1, 2, 3, 4] as Step[]) {
+        const errs = validateStep(s, d);
+        if (Object.keys(errs).length) { show(s); showErrors(errs); return; }
+      }
+      sending = true;
+      submit.disabled = true;
+      submit.textContent = 'Sending…';
+      alert.hidden = true;
+      const res = await submitEnquiry(d, form.dataset.endpoint ?? '');
+      sending = false;
+      submit.disabled = false;
+      submit.textContent = 'Send enquiry';
+      if (res.ok) {
+        form.hidden = true;
+        const done = root.querySelector<HTMLElement>('[data-done]')!;
+        done.hidden = false;
+        done.focus();
+        if (!reduced) gsap.from(done, { autoAlpha: 0, y: 40, duration: 0.8, ease: 'expo.out' });
+      } else {
+        alert.querySelector('[data-alert-text]')!.textContent = res.error;
+        alert.hidden = false;
+      }
+    };
+
+    root.classList.add('is-stepped');
+    show(1, false);
+    next.addEventListener('click', onNext);
+    back.addEventListener('click', onBack);
+    form.addEventListener('submit', onSubmit);
+    return () => {
+      next.removeEventListener('click', onNext);
+      back.removeEventListener('click', onBack);
+      form.removeEventListener('submit', onSubmit);
+    };
+  });
+</script>
+
+<style>
+  .form { display: flex; flex-direction: column; gap: 28px; }
+  .form__progress { height: 2px; background: var(--c-line); }
+  .form__progress span { display: block; height: 100%; background: var(--c-lime); transform-origin: 0 50%; transform: scaleX(1); }
+  .form__step-label, .form__progress { display: none; }
+  .is-stepped .form__step-label, .is-stepped .form__progress { display: block; }
+  .is-stepped .form__progress span { transform: scaleX(0.25); }
+  .step { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+  .step[hidden] { display: none; }
+  .step__title { color: var(--c-white); padding: 0; margin-bottom: 22px; outline: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { position: relative; cursor: pointer; }
+  .chip input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .chip span { display: block; padding: 12px 20px; border-radius: 999px; border: 1px solid var(--c-line); color: var(--c-mist); transition: all 0.25s; }
+  .chip input:checked + span { background: var(--c-lime); border-color: var(--c-lime); color: var(--c-black); }
+  .chip input:focus-visible + span { outline: 2px solid var(--c-lime); outline-offset: 3px; }
+  .fields { display: grid; gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field__label { font-size: var(--fs-small); color: var(--c-mist); }
+  .field input, .field textarea { width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--c-line); background: #0c0c0c; color: var(--c-white); font: inherit; }
+  .field input:focus, .field textarea:focus { outline: none; border-color: var(--c-lime); }
+  [aria-invalid='true'] { border-color: #ff6b6b !important; }
+  .err { color: #ff8a8a; font-size: var(--fs-small); margin: -6px 0 0; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .form__alert { padding: 16px 18px; border-radius: 14px; border: 1px solid #ff6b6b; color: var(--c-white); }
+  .form__alert a { color: var(--c-lime); }
+  .form__alert[hidden] { display: none; }
+  .form__nav { display: flex; gap: 12px; flex-wrap: wrap; }
+  .form__nav [hidden] { display: none; }
+  .btn { padding: 14px 30px; border-radius: 999px; background: var(--c-white); color: var(--c-black); font-weight: 500; }
+  .btn--ghost { background: transparent; color: var(--c-white); border: 1px solid var(--c-line); }
+  .btn--lime { background: var(--c-lime); }
+  .btn:disabled { opacity: 0.6; cursor: progress; }
+  .done[hidden] { display: none; }
+  .done { outline: none; display: flex; flex-direction: column; gap: 20px; }
+  .done__title { white-space: normal; font-size: clamp(3rem, 8vw, 8rem); }
+</style>
