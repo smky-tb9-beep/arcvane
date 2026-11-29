@@ -5,6 +5,24 @@ import { createLoop } from './loop';
 
 gsap.registerPlugin(ScrollTrigger);
 
+let documentLoads = 0;
+document.addEventListener('astro:page-load', () => { documentLoads++; });
+
+/**
+ * Resolves when it's a good moment to start heavy 3D work. On the first document load that is the
+ * first user interaction (or `fallbackMs`), so the initial load stays light; after a client-side
+ * navigation the visitor has already interacted, so it resolves immediately.
+ */
+function whenEngaged(fallbackMs = 5000): Promise<void> {
+  if (documentLoads > 1) return Promise.resolve();
+  return new Promise((resolve) => {
+    const events = ['pointermove', 'pointerdown', 'wheel', 'touchstart', 'keydown', 'scroll'] as const;
+    const done = () => { events.forEach((e) => removeEventListener(e, done)); clearTimeout(timer); resolve(); };
+    events.forEach((e) => addEventListener(e, done, { once: true, passive: true }));
+    const timer = setTimeout(done, fallbackMs);
+  });
+}
+
 /**
  * Mounts the hero's 3D device. Static tier (reduced motion, no GPU, low memory) keeps the poster
  * and never downloads three.js — the scene module is imported dynamically only for high/medium.
@@ -17,6 +35,8 @@ export function mountHero(root: HTMLElement): () => void {
   (async () => {
     const tier = await getTier();
     if (disposed || tier === 'static') return;
+    await whenEngaged();
+    if (disposed) return;
     let scene: import('./heroScene').HeroScene;
     const canvas = document.createElement('canvas');
     canvas.className = 'hero__canvas';

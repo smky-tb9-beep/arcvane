@@ -21,6 +21,7 @@ export function initReveals(root: ParentNode = document): () => void {
       SplitText.create(el, {
         type: 'lines',
         mask: 'lines',
+        aria: 'none', // the split pieces stay as real text; an aria-label on <p> is invalid ARIA
         autoSplit: true,
         onSplit: (self) =>
           gsap.from(self.lines, {
