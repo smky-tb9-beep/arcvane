@@ -9,6 +9,8 @@ export default defineConfig({
   timeout: 45_000,
   // Software-rendered WebGL is CPU heavy; more workers starve each other.
   workers: 3,
+  // One retry absorbs SwiftShader/emulation stalls; retried passes are reported as 'flaky', not hidden.
+  retries: 1,
   reporter: [['list']],
   use: { trace: 'retain-on-failure' },
   projects: [

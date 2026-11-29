@@ -1,0 +1,89 @@
+---
+import { Image } from 'astro:assets';
+import { getAllWork } from '../lib/work';
+import { withBase } from '../lib/url';
+
+// DesignCube-style wall of device mockups: three tilted rows of 5 tiles, filled from every
+// project's cover and gallery, drifting in opposite directions on scroll.
+const work = await getAllWork();
+const pool = work.flatMap((w) => [w.data.cover, ...w.data.gallery].map((img) => ({ img, slug: w.id, title: w.data.title })));
+const PER_ROW = 5;
+const rows = [0, 1, 2].map((r) =>
+  Array.from({ length: PER_ROW }, (_, i) => {
+    const item = pool[(r * PER_ROW + i * 2 + r) % pool.length];
+    return { ...item, device: (i + r) % 3 === 0 ? 'tablet' : 'laptop' };
+  }),
+);
+---
+<section class="section work" data-section="selected-work" aria-labelledby="work-title">
+  <div class="container work__head">
+    <h2 id="work-title" class="mega-title" aria-label="Selected work">SELECTED<span class="star" aria-hidden="true">*</span>WORK</h2>
+    <a class="work__all" href={withBase('/work')} data-magnetic>All projects</a>
+  </div>
+
+  <div class="mosaic" data-mosaic>
+    <div class="mosaic__plane">
+      {rows.map((row, r) => (
+        <div class="mosaic__row" data-dir={r % 2 === 0 ? -1 : 1}>
+          {row.map((t) => (
+            <a class:list={['tile', `tile--${t.device}`]} href={withBase(`/work/${t.slug}`)} data-cursor="View" aria-label={`${t.title} case study`}>
+              <span class="tile__screen">
+                <Image src={t.img} alt="" widths={[400, 640]} sizes="(max-width: 760px) 45vw, 22vw" loading="lazy" class="tile__img" />
+              </span>
+              {t.device === 'laptop' && <span class="tile__base" aria-hidden="true"></span>}
+            </a>
+          ))}
+        </div>
+      ))}
+    </div>
+    <div class="mosaic__fade" aria-hidden="true"></div>
+  </div>
+</section>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { onPage } from '../scripts/motion/transitions';
+  import { getPrefs } from '../scripts/motion/prefs';
+  gsap.registerPlugin(ScrollTrigger);
+
+  onPage(() => {
+    const m = document.querySelector<HTMLElement>('[data-mosaic]');
+    if (!m || getPrefs().reducedMotion) return;
+    const ctx = gsap.context(() => {
+      m.querySelectorAll<HTMLElement>('.mosaic__row').forEach((row) => {
+        const dir = Number(row.dataset.dir);
+        gsap.fromTo(row, { xPercent: dir * -6 }, { xPercent: dir * 6, ease: 'none', scrollTrigger: { trigger: m, start: 'top bottom', end: 'bottom top', scrub: 0.6 } });
+      });
+      gsap.fromTo(m.querySelector('.mosaic__plane'), { rotateX: 32, scale: 0.92 }, { rotateX: 14, scale: 1, ease: 'none', scrollTrigger: { trigger: m, start: 'top bottom', end: 'center center', scrub: 0.6 } });
+    });
+    return () => ctx.revert();
+  });
+</script>
+
+<style>
+  .work { overflow: clip; }
+  .work__head .mega-title { font-size: clamp(2.4rem, 10.2vw, 15rem); }
+  .work__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px; }
+  .work__all { padding: 14px 30px; border-radius: 999px; border: 1px solid var(--c-lime); color: var(--c-white); white-space: nowrap; transition: background 0.3s, color 0.3s; }
+  .work__all:hover { background: var(--c-lime); color: var(--c-black); }
+
+  .mosaic { position: relative; margin-top: clamp(48px, 7vw, 100px); perspective: 1600px; }
+  .mosaic__plane { transform: rotateX(14deg); transform-origin: 50% 0%; transform-style: preserve-3d; display: flex; flex-direction: column; gap: clamp(10px, 1.2vw, 18px); }
+  .mosaic__row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(10px, 1.2vw, 18px); width: 118%; margin-left: -9%; transform: translateX(0); }
+  .mosaic__fade { position: absolute; inset: auto 0 0 0; height: 30%; background: linear-gradient(to bottom, transparent, var(--c-black)); pointer-events: none; }
+
+  .tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; aspect-ratio: 1 / 0.78; padding: 10% 7%; border-radius: 4px; background: radial-gradient(120% 90% at 50% 20%, #232323, #0b0b0b 70%); transition: transform 0.6s var(--ease-out-expo), filter 0.4s; filter: brightness(0.55) saturate(0.7); }
+  .mosaic:hover .tile { filter: brightness(0.35) saturate(0.5); }
+  .mosaic .tile:hover, .tile:focus-visible { filter: none; transform: translateZ(60px) scale(1.04); z-index: 2; }
+  .tile__screen { display: block; width: 100%; overflow: hidden; border: 3px solid #1c1c1c; border-radius: 6px; background: #000; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6); }
+  .tile--laptop .tile__screen { aspect-ratio: 16 / 10; border-bottom-width: 6px; }
+  .tile--tablet .tile__screen { aspect-ratio: 4 / 3; width: 78%; border-width: 8px; border-radius: 14px; transform: rotate(-8deg); }
+  .tile__base { display: block; width: 116%; height: 7px; margin-top: -1px; border-radius: 0 0 8px 8px; background: linear-gradient(#3a3a3a, #161616); }
+  :global(.tile__img) { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+
+  @media (max-width: 760px) {
+    .mosaic__row { grid-template-columns: repeat(5, 40vw); width: max-content; margin-left: -30vw; }
+    .mosaic__plane { transform: rotateX(8deg); }
+  }
+</style>
