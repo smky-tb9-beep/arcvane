@@ -1,8 +1,114 @@
 ---
+import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
+import CtaFooter from '../../components/CtaFooter.astro';
+import { getAllWork } from '../../lib/work';
+import { services } from '../../data/services';
+import { withBase } from '../../lib/url';
+
+const work = await getAllWork();
+const nameOf = (slug: string) => services.find((s) => s.slug === slug)?.short ?? slug;
+const chips = [{ slug: '', name: 'All' }, ...services.map((s) => ({ slug: s.slug, name: s.name }))];
 ---
-<Base title="Work" description="Selected projects by ARCVANE across AI, web development, SEO and social media.">
-  <section class="container" style="padding-block: 20vh;">
-    <h1 class="h2">Selected work</h1>
+<Base title="Work" description="Selected projects by ARCVANE across AI automation, web development, SEO and social media.">
+  <section class="section container work-index">
+    <h1 class="mega-title" aria-label="All work">ALL<span class="star" aria-hidden="true">*</span>WORK</h1>
+
+    <nav class="chips" aria-label="Filter projects by service">
+      {chips.map((c) => (
+        <a class="chip" href={withBase(c.slug ? `/work?service=${c.slug}` : '/work')} data-filter={c.slug}>{c.name}</a>
+      ))}
+    </nav>
+    <p class="label work-index__count" aria-live="polite"><span data-count>{work.length}</span> projects</p>
+
+    <ul class="grid" data-work-grid>
+      {work.map((w, i) => (
+        <li class="card" data-work-card={w.id} data-services={w.data.services.join(' ')}>
+          <a class="card__link" href={withBase(`/work/${w.id}`)} data-cursor="View">
+            <span class="card__media">
+              <Image src={w.data.cover} alt="" widths={[600, 1000]} sizes="(max-width: 760px) 92vw, 46vw" loading={i < 2 ? 'eager' : 'lazy'} class="card__img" />
+              {w.data.placeholder && <span class="card__badge label">Concept</span>}
+            </span>
+            <span class="card__meta">
+              <span class="h3 card__title">{w.data.title}</span>
+              <span class="label">{w.data.services.map(nameOf).join(' · ')} — {w.data.year}</span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
   </section>
+  <CtaFooter />
 </Base>
+
+<script>
+  import { gsap } from 'gsap';
+  import { Flip } from 'gsap/Flip';
+  import { onPage } from '../../scripts/motion/transitions';
+  import { getPrefs } from '../../scripts/motion/prefs';
+  gsap.registerPlugin(Flip);
+
+  /** Show only cards whose services include `slug` ('' = all); animate re-layout with Flip. */
+  function apply(slug: string, animate: boolean) {
+    const cards = [...document.querySelectorAll<HTMLElement>('[data-work-card]')];
+    const state = animate ? Flip.getState(cards) : null;
+    let shown = 0;
+    cards.forEach((c) => {
+      const match = !slug || (c.dataset.services ?? '').split(' ').includes(slug);
+      c.hidden = !match;
+      if (match) shown++;
+    });
+    document.querySelectorAll<HTMLElement>('[data-filter]').forEach((a) => {
+      const active = a.dataset.filter === slug;
+      a.classList.toggle('is-active', active);
+      if (active) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    });
+    const count = document.querySelector('[data-count]');
+    if (count) count.textContent = String(shown);
+    if (state) Flip.from(state, { duration: 0.6, ease: 'expo.out', absolute: true, onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.5 }), onLeave: (els) => gsap.to(els, { opacity: 0, duration: 0.2 }) });
+  }
+
+  onPage(() => {
+    const grid = document.querySelector('[data-work-grid]');
+    if (!grid) return;
+    apply(new URLSearchParams(location.search).get('service') ?? '', false);
+    const onClick = (e: Event) => {
+      const a = (e.target as Element).closest<HTMLAnchorElement>('[data-filter]');
+      if (!a) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const slug = a.dataset.filter ?? '';
+      const url = new URL(location.href);
+      if (slug) url.searchParams.set('service', slug); else url.searchParams.delete('service');
+      history.replaceState(history.state, '', url);
+      apply(slug, !getPrefs().reducedMotion);
+    };
+    const chips = document.querySelector('.chips')!;
+    chips.addEventListener('click', onClick, true);
+    return () => chips.removeEventListener('click', onClick, true);
+  });
+</script>
+
+<style>
+  .work-index { padding-top: 160px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: clamp(32px, 4vw, 56px); }
+  .chip { padding: 9px 18px; border-radius: 999px; border: 1px solid var(--c-line); color: var(--c-mist); transition: border-color 0.3s, color 0.3s; }
+  .chip:hover { color: var(--c-white); }
+  .chip.is-active { border-color: var(--c-lime); color: var(--c-white); }
+  .work-index__count { margin-top: 16px; }
+  .grid { list-style: none; margin: clamp(32px, 4vw, 56px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 4vw, 64px) var(--gutter); }
+  .card[hidden] { display: none; }
+  .card:nth-child(even) { margin-top: clamp(0px, 8vw, 140px); }
+  .card__link { display: flex; flex-direction: column; gap: 16px; }
+  .card__media { position: relative; display: block; overflow: hidden; border-radius: 18px; background: var(--c-charcoal); aspect-ratio: 16 / 10; }
+  :global(.card__img) { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform 0.9s var(--ease-out-expo); }
+  .card__link:hover :global(.card__img) { transform: scale(1.04); }
+  .card__badge { position: absolute; top: 14px; right: 14px; padding: 6px 10px; border-radius: 999px; background: var(--c-black); color: var(--c-lime); }
+  .card__meta { display: flex; flex-direction: column; gap: 6px; }
+  .card__title { color: var(--c-white); }
+  .card__link:hover .card__title { color: var(--c-lime); }
+  @media (max-width: 760px) {
+    .grid { grid-template-columns: 1fr; }
+    .card:nth-child(even) { margin-top: 0; }
+  }
+</style>

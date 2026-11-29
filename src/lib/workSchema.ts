@@ -4,13 +4,13 @@ export const SERVICE_SLUGS = ['ai', 'web', 'seo', 'social'] as const;
 export type ServiceSlug = (typeof SERVICE_SLUGS)[number];
 
 /** Portfolio project schema. `image` is Astro's image() helper in the collection, a stub in tests. */
-export const workSchema = <T extends z.ZodTypeAny>(image: () => T) =>
+export const workSchema = <T extends z.ZodType>(image: () => T) =>
   z.object({
     title: z.string(),
     client: z.string(),
     services: z.array(z.enum(SERVICE_SLUGS)).min(1),
     year: z.number().int(),
-    url: z.string().url().optional(),
+    url: z.url().optional(),
     cover: image(),
     gallery: z.array(image()),
     summary: z.string(),

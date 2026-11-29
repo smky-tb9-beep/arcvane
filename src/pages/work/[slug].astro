@@ -1,0 +1,106 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import CtaFooter from '../../components/CtaFooter.astro';
+import { getAllWork, type Work } from '../../lib/work';
+import { services } from '../../data/services';
+import { withBase } from '../../lib/url';
+import { workJsonLd } from '../../lib/seo';
+
+export async function getStaticPaths() {
+  const all = await getAllWork();
+  return all.map((entry, i) => ({ params: { slug: entry.id }, props: { entry, next: all[(i + 1) % all.length] } }));
+}
+
+interface Props { entry: Work; next: Work }
+const { entry, next } = Astro.props;
+const d = entry.data;
+const svcNames = d.services.map((s) => services.find((x) => x.slug === s)?.name ?? s);
+const ctx = { site: Astro.site?.toString() ?? 'https://arcvane.com', base: import.meta.env.BASE_URL };
+const ld = workJsonLd(ctx, { title: d.title, client: d.client, year: d.year, slug: entry.id, image: d.cover.src, summary: d.summary });
+---
+<Base title={d.title} description={d.summary} image={d.cover.src} jsonLd={[ld]}>
+  <article class="cs">
+    <header class="container cs__head">
+      <p class="label cs__kicker">{svcNames.join(' · ')} — {d.year}{d.placeholder && ' · Studio concept'}</p>
+      <h1 class="mega-title cs__title">{d.title}</h1>
+      <div class="cs__intro">
+        <p class="lede">{d.summary}</p>
+        <dl class="cs__facts">
+          <div><dt class="label">Client</dt><dd>{d.client}</dd></div>
+          <div><dt class="label">Services</dt><dd>{svcNames.join(', ')}</dd></div>
+          <div><dt class="label">Year</dt><dd>{d.year}</dd></div>
+        </dl>
+        {d.url && <a class="cs__live" href={d.url} target="_blank" rel="noopener" data-magnetic>Visit live site ↗</a>}
+      </div>
+      {d.placeholder && <p class="cs__notice label">This is an ARCVANE studio concept, not a client project.</p>}
+    </header>
+
+    <figure class="container cs__cover" data-reveal="fade">
+      <Image src={d.cover} alt={`${d.title} — home page`} widths={[800, 1400, 2000]} sizes="(max-width: 1680px) 96vw, 1640px" loading="eager" class="cs__img" />
+    </figure>
+
+    <section class="section container split">
+      <h2 class="split__title h2">Challenge</h2>
+      <p class="cs__text" data-reveal>{d.challenge}</p>
+    </section>
+    <section class="section container split cs__tight">
+      <h2 class="split__title h2">Solution</h2>
+      <p class="cs__text" data-reveal>{d.solution}</p>
+    </section>
+
+    {d.metrics.length > 0 && (
+      <section class="section container split cs__tight">
+        <h2 class="split__title h2">Results</h2>
+        <div class="cs__metrics">
+          {d.metrics.map((m) => (
+            <div data-metric><p class="num">{m.value}</p><p class="h3 cs__mlabel">{m.label}</p></div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section class="container cs__gallery" aria-label="Gallery">
+      {d.gallery.map((img, i) => (
+        <figure class="cs__shot" data-reveal="fade">
+          <Image src={img} alt={`${d.title} — screen ${i + 1}`} widths={[600, 1000, 1600]} sizes="(max-width: 760px) 96vw, 48vw" loading="lazy" class="cs__img" />
+        </figure>
+      ))}
+    </section>
+
+    <a class="next" href={withBase(`/work/${next.id}`)} data-next-project data-cursor="Next">
+      <span class="label next__label">Next project</span>
+      <span class="mega-title next__title">{next.data.title}</span>
+    </a>
+  </article>
+  <CtaFooter />
+</Base>
+
+<style>
+  .cs__head { padding-top: 160px; }
+  .cs__kicker { color: var(--c-lime); }
+  .cs__title { margin-top: 20px; white-space: normal; font-size: clamp(3rem, 11vw, 13rem); }
+  .cs__intro { margin-top: clamp(32px, 4vw, 64px); display: grid; grid-template-columns: 1.2fr 1fr auto; gap: 32px var(--gutter); align-items: start; }
+  .cs__facts { margin: 0; display: grid; gap: 14px; }
+  .cs__facts dd { margin: 4px 0 0; color: var(--c-white); }
+  .cs__live { padding: 14px 28px; border-radius: 999px; background: var(--c-lime); color: var(--c-black); font-weight: 600; white-space: nowrap; }
+  .cs__notice { margin-top: 24px; padding: 10px 14px; border: 1px dashed var(--c-lime); border-radius: 12px; display: inline-block; }
+  .cs__cover { margin-top: clamp(48px, 6vw, 96px); margin-bottom: 0; }
+  :global(.cs__img) { width: 100%; height: auto; border-radius: 18px; }
+  .cs__text { font-size: clamp(1.15rem, 1.7vw, 1.6rem); line-height: 1.45; color: var(--c-white); max-width: 46ch; }
+  .cs__tight { padding-top: 0; }
+  .cs__metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); }
+  .cs__mlabel { margin-top: 8px; font-size: 1.1rem; }
+  .cs__gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gutter); }
+  .cs__shot { margin: 0; }
+  .cs__shot:first-child { grid-column: 1 / -1; }
+  .next { display: block; margin-top: clamp(96px, 12vw, 180px); padding: clamp(48px, 6vw, 96px) var(--gutter); border-block: 1px solid var(--c-line); transition: background 0.4s; }
+  .next:hover { background: var(--c-lime); }
+  .next:hover .next__title, .next:hover .next__label { color: var(--c-black); }
+  .next__title { display: block; margin-top: 12px; white-space: normal; font-size: clamp(2.5rem, 9vw, 11rem); }
+  @media (max-width: 860px) {
+    .cs__intro { grid-template-columns: 1fr; }
+    .cs__metrics { grid-template-columns: 1fr; }
+    .cs__gallery { grid-template-columns: 1fr; }
+  }
+</style>
