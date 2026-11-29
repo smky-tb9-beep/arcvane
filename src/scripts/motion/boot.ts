@@ -13,6 +13,11 @@ document.addEventListener('astro:before-swap', (e) => {
 });
 
 onPage(() => {
+  // A visit that starts on any page other than Home has no preloader: count the intro as seen,
+  // so navigating to Home later doesn't replay it over an already-loaded site.
+  if (!document.querySelector('.preloader')) {
+    try { sessionStorage.setItem('av-loaded', '1'); } catch { /* storage unavailable */ }
+  }
   const lenis = initLenis();
   const offReveals = initReveals();
   const offCursor = initCursor();

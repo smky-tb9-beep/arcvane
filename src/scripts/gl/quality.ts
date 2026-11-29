@@ -16,7 +16,11 @@ export async function detectCaps(): Promise<Caps> {
     webgpu = !!(gpu && (await gpu.requestAdapter()));
   } catch { webgpu = false; }
   let webgl2 = false;
-  try { webgl2 = !!document.createElement('canvas').getContext('webgl2'); } catch { webgl2 = false; }
+  try {
+    const probe = document.createElement('canvas').getContext('webgl2');
+    webgl2 = !!probe;
+    probe?.getExtension('WEBGL_lose_context')?.loseContext(); // free the probe context immediately
+  } catch { webgl2 = false; }
   return {
     webgpu,
     webgl2,

@@ -18,3 +18,13 @@ test('every internal link and asset resolves under /arcvane-website/', async ({ 
 
   expect(bad).toEqual([]);
 });
+
+// Final review — Important #1: share images must carry the base path exactly once.
+test('case-study og:image and JSON-LD image include the base path once', async ({ page }) => {
+  await page.goto('./work/smk-residence');
+  const og = await page.locator('meta[property="og:image"]').getAttribute('content');
+  expect(og).toMatch(/\/arcvane-website\/_astro\//);
+  expect(og).not.toMatch(/arcvane-website\/arcvane-website/);
+  const ld = await page.locator('script[type="application/ld+json"]').evaluateAll((s) => s.map((e) => e.textContent).join(' '));
+  expect(ld).not.toMatch(/arcvane-website\/arcvane-website/);
+});

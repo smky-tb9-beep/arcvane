@@ -46,6 +46,8 @@
 <style>
   .preloader { position: fixed; inset: 0; z-index: 500; background: var(--c-black); display: grid; place-items: center; transition: clip-path 0.7s cubic-bezier(0.7, 0, 0.3, 1); clip-path: inset(0 0 0 0); }
   .preloader.is-done { clip-path: inset(0 0 100% 0); pointer-events: none; }
+  /* Without JavaScript nothing would remove the overlay, so never show it. */
+  :global(html:not(.js)) .preloader { display: none; }
   .preloader__mark { width: 96px; height: 96px; }
   .preloader__mark path { stroke-dasharray: 1; stroke-dashoffset: 1; }
   .preloader__count { position: absolute; right: var(--gutter); bottom: var(--gutter); font-family: var(--f-mono); font-size: clamp(2.5rem, 8vw, 6rem); color: var(--c-white); line-height: 1; }

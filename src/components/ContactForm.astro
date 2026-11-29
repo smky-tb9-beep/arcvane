@@ -22,7 +22,7 @@ const timelines = [
           <label class="chip"><input type="checkbox" name="services" value={s.name} /><span>{s.name}</span></label>
         ))}
       </div>
-      <p class="err" id="err-services" hidden></p>
+      <p class="err" role="alert" id="err-services" hidden></p>
     </fieldset>
 
     <fieldset class="step" data-step="2">
@@ -31,7 +31,7 @@ const timelines = [
         <span class="field__label">Tell us about your project</span>
         <textarea name="description" rows="6" maxlength="2000" aria-describedby="err-description" placeholder="Goals, audience, links you like, anything useful…"></textarea>
       </label>
-      <p class="err" id="err-description" hidden></p>
+      <p class="err" role="alert" id="err-description" hidden></p>
     </fieldset>
 
     <fieldset class="step" data-step="3" aria-describedby="err-timeline">
@@ -41,19 +41,19 @@ const timelines = [
           <label class="chip"><input type="radio" name="timeline" value={t.v} /><span>{t.l}</span></label>
         ))}
       </div>
-      <p class="err" id="err-timeline" hidden></p>
+      <p class="err" role="alert" id="err-timeline" hidden></p>
     </fieldset>
 
     <fieldset class="step" data-step="4">
       <legend class="step__title h3" tabindex="-1">How can we reach you?</legend>
       <div class="fields">
         <label class="field"><span class="field__label">Your name</span><input name="name" autocomplete="name" aria-describedby="err-name" /></label>
-        <p class="err" id="err-name" hidden></p>
+        <p class="err" role="alert" id="err-name" hidden></p>
         <label class="field"><span class="field__label">Email</span><input name="email" type="email" autocomplete="email" aria-describedby="err-email" /></label>
-        <p class="err" id="err-email" hidden></p>
+        <p class="err" role="alert" id="err-email" hidden></p>
         <label class="field"><span class="field__label">Company (optional)</span><input name="company" autocomplete="organization" /></label>
         <label class="field"><span class="field__label">Country</span><input name="country" autocomplete="country-name" aria-describedby="err-country" /></label>
-        <p class="err" id="err-country" hidden></p>
+        <p class="err" role="alert" id="err-country" hidden></p>
         <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
       </div>
     </fieldset>
@@ -133,7 +133,11 @@ const timelines = [
       if (focus) cur.querySelector<HTMLElement>('.step__title')?.focus();
     };
 
-    const onNext = () => { if (showErrors(validateStep(step, data()))) show((step + 1) as Step); };
+    const focusFirstInvalid = () => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    const onNext = () => {
+      if (showErrors(validateStep(step, data()))) show((step + 1) as Step);
+      else focusFirstInvalid();
+    };
     const onBack = () => { showErrors({}); show((step - 1) as Step); };
     const onSubmit = async (e: SubmitEvent) => {
       e.preventDefault();
@@ -141,7 +145,7 @@ const timelines = [
       const d = data();
       for (const s of [1, 2, 3, 4] as Step[]) {
         const errs = validateStep(s, d);
-        if (Object.keys(errs).length) { show(s); showErrors(errs); return; }
+        if (Object.keys(errs).length) { show(s); showErrors(errs); focusFirstInvalid(); return; }
       }
       sending = true;
       submit.disabled = true;

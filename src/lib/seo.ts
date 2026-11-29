@@ -8,8 +8,12 @@ export type SiteCtx = { site: string; base: string };
 export type MetaInput = { title: string; description: string; path: string; image?: string; noindex?: boolean };
 export type Meta = { title: string; description: string; canonical: string; robots: string; og: Record<string, string> };
 
-export const absolute = (ctx: SiteCtx, path: string): string =>
-  /^https?:/.test(path) ? path : ctx.site.replace(/\/$/, '') + joinBase(ctx.base, path);
+export const absolute = (ctx: SiteCtx, path: string): string => {
+  if (/^https?:/.test(path)) return path;
+  // Asset URLs from Astro (e.g. ImageMetadata.src) already include the base path.
+  const based = ctx.base !== '/' && path.startsWith(ctx.base) ? path : joinBase(ctx.base, path);
+  return ctx.site.replace(/\/$/, '') + based;
+};
 
 export function buildMeta(input: MetaInput, ctx: SiteCtx): Meta {
   const isHome = input.path === '/' || input.path === '';
