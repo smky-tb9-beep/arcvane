@@ -1,0 +1,15 @@
+/* Page transition: old page slides up and dims; new page is revealed by a lime-edged wipe from the bottom. */
+@keyframes av-old { to { transform: translateY(-8vh); opacity: 0.2; } }
+@keyframes av-new {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+::view-transition-old(root) { animation: av-old 0.7s cubic-bezier(0.7, 0, 0.3, 1) both; }
+::view-transition-new(root) {
+  animation: av-new 0.8s cubic-bezier(0.7, 0, 0.3, 1) both;
+  box-shadow: 0 -2px 0 0 var(--c-lime);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}

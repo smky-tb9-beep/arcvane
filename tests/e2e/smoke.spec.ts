@@ -8,7 +8,7 @@ test('home renders with brand, tagline and black background, no console errors',
   const res = await page.goto('/');
   expect(res?.status()).toBe(200);
   await expect(page.getByRole('heading', { level: 1, name: 'ARCVANE' })).toBeVisible();
-  await expect(page.getByText('Engineered for attention.').first()).toBeVisible();
+  await expect(page.locator('main').getByText('Engineered for attention.')).toBeVisible();
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bg).toBe('rgb(0, 0, 0)');
   expect(errors).toEqual([]);

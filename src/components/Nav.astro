@@ -1,0 +1,66 @@
+---
+import Logo from './Logo.astro';
+import { withBase } from '../lib/url';
+
+const links = [
+  { href: '/', label: 'Home' },
+  { href: '/work', label: 'Work' },
+  { href: '/services/web', label: 'Services', match: '/services' },
+  { href: '/studio', label: 'Studio' },
+];
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const here = Astro.url.pathname.slice(base.length).replace(/\/$/, '') || '/';
+const isActive = (l: (typeof links)[number]) =>
+  l.href === '/' ? here === '/' : here.startsWith(l.match ?? l.href);
+---
+<header class="nav">
+  <a class="nav__logo" href={withBase('/')} aria-label="ARCVANE home"><Logo variant="mark" /></a>
+
+  <nav class="nav__pill" aria-label="Main">
+    {links.map((l) => (
+      <a href={withBase(l.href)} class:list={['nav__link', { 'is-active': isActive(l) }]} aria-current={isActive(l) ? 'page' : undefined}>{l.label}</a>
+    ))}
+    <a href={withBase('/contact')} class="nav__cta" data-magnetic>Start a project</a>
+  </nav>
+
+  <button class="nav__toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-menu" aria-label="Open menu">
+    <span></span><span></span>
+  </button>
+
+  <div id="site-menu" class="menu" data-menu role="dialog" aria-modal="true" aria-label="Menu" hidden>
+    <nav class="menu__links" aria-label="Menu links">
+      {[...links, { href: '/contact', label: 'Start a project' }].map((l, i) => (
+        <a href={withBase(l.href)} class="menu__link"><span class="menu__num">0{i + 1}</span>{l.label}</a>
+      ))}
+    </nav>
+    <p class="label menu__foot">Engineered for attention.</p>
+  </div>
+</header>
+
+<style>
+  .nav { position: fixed; inset: 0 0 auto 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 20px var(--gutter); pointer-events: none; }
+  .nav > * { pointer-events: auto; }
+  .nav__logo { font-size: 18px; }
+  .nav__pill { position: absolute; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .nav__link { padding: 7px 16px; border-radius: 999px; border: 1px solid transparent; color: var(--c-mist); font-weight: 400; font-size: 17px; transition: color 0.3s, border-color 0.3s; }
+  .nav__link:hover { color: var(--c-white); }
+  .nav__link.is-active { color: var(--c-white); border-color: var(--c-lime); }
+  .nav__cta { margin-left: 6px; padding: 7px 18px; border-radius: 999px; background: var(--c-white); color: var(--c-black); font-weight: 500; font-size: 17px; }
+  .nav__toggle { display: none; width: 48px; height: 48px; border-radius: 999px; background: var(--c-white); position: relative; }
+  .nav__toggle span { position: absolute; left: 14px; right: 14px; height: 2px; background: var(--c-black); transition: transform 0.4s var(--ease-out-expo); }
+  .nav__toggle span:first-child { top: 19px; }
+  .nav__toggle span:last-child { top: 27px; }
+  .nav__toggle[aria-expanded='true'] span:first-child { transform: translateY(4px) rotate(45deg); }
+  .nav__toggle[aria-expanded='true'] span:last-child { transform: translateY(-4px) rotate(-45deg); }
+
+  .menu { position: fixed; inset: 0; z-index: -1; background: var(--c-black); display: flex; flex-direction: column; justify-content: space-between; padding: 110px var(--gutter) 32px; }
+  .menu[hidden] { display: none; }
+  .menu__links { display: flex; flex-direction: column; }
+  .menu__link { display: flex; align-items: baseline; gap: 14px; font-size: clamp(2.4rem, 11vw, 5rem); font-weight: 800; text-transform: uppercase; letter-spacing: -0.03em; color: var(--c-white); line-height: 1.05; border-bottom: 1px solid var(--c-line); padding: 8px 0; }
+  .menu__num { font-family: var(--f-mono); font-size: 0.8rem; color: var(--c-lime); font-weight: 400; letter-spacing: 0; }
+
+  @media (max-width: 860px) {
+    .nav__pill { display: none; }
+    .nav__toggle { display: block; }
+  }
+</style>

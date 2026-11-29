@@ -1,0 +1,24 @@
+---
+import { withBase } from '../lib/url';
+import { EMAIL } from '../lib/seo';
+const year = new Date().getFullYear();
+---
+<footer class="footer container">
+  <div class="footer__row">
+    <p class="label">© {year} ARCVANE — Digital studio</p>
+    <nav class="footer__links" aria-label="Footer">
+      <a href={withBase('/work')}>Work</a>
+      <a href={withBase('/studio')}>Studio</a>
+      <a href={withBase('/contact')}>Contact</a>
+      <a href={withBase('/privacy')}>Privacy</a>
+      <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+    </nav>
+  </div>
+</footer>
+
+<style>
+  .footer { padding-block: 32px; border-top: 1px solid var(--c-line); }
+  .footer__row { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: center; }
+  .footer__links { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: var(--fs-small); }
+  .footer__links a:hover { color: var(--c-lime); }
+</style>
