@@ -1,0 +1,123 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import CtaFooter from '../../components/CtaFooter.astro';
+import { services, type Service } from '../../data/services';
+import { getAllWork } from '../../lib/work';
+import { withBase } from '../../lib/url';
+
+export function getStaticPaths() {
+  return services.map((s, i) => ({ params: { slug: s.slug }, props: { service: s, index: i } }));
+}
+interface Props { service: Service; index: number }
+const { service: s, index } = Astro.props;
+const related = (await getAllWork()).filter((w) => w.data.services.includes(s.slug));
+const others = services.filter((o) => o.slug !== s.slug);
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: s.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+---
+<Base title={s.name} description={s.summary} jsonLd={[faqLd]}>
+  <section class="svc-hero container" data-liquid={index}>
+    <div class="svc-hero__text">
+      <p class="label svc-hero__kicker">Service {String(index + 1).padStart(2, '0')} / 04</p>
+      <h1 class="svc-hero__title">{s.name}</h1>
+      <p class="lede">{s.summary}</p>
+      <a class="svc-hero__cta" href={withBase('/contact')} data-magnetic>Start a project</a>
+    </div>
+    <div class="svc-hero__gl" aria-hidden="true"></div>
+  </section>
+
+  <section class="section container split">
+    <h2 class="split__title h2">What we deliver</h2>
+    <ol class="list">
+      {s.deliverables.map((d, i) => (
+        <li class="list__item" data-deliverable><span class="num">{String(i + 1).padStart(2, '0')}</span><span class="h3">{d}</span></li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="section container split svc-tight">
+    <h2 class="split__title h2">How we work</h2>
+    <ol class="list">
+      {s.process.map((p, i) => (
+        <li class="list__item"><span class="num">{String(i + 1).padStart(2, '0')}</span><span class="h3">{p}</span></li>
+      ))}
+    </ol>
+  </section>
+
+  {related.length > 0 && (
+    <section class="section container split svc-tight" data-related>
+      <h2 class="split__title h2">Related work</h2>
+      <div class="related">
+        {related.map((w) => (
+          <a class="related__card" href={withBase(`/work/${w.id}`)} data-cursor="View">
+            <Image src={w.data.cover} alt="" widths={[500, 800]} sizes="(max-width: 760px) 92vw, 30vw" loading="lazy" class="related__img" />
+            <span class="h3">{w.data.title}{w.data.placeholder && <span class="label related__badge">Concept</span>}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section class="section container split svc-tight">
+    <h2 class="split__title h2">FAQ</h2>
+    <div class="faq">
+      {s.faq.map((f) => (
+        <details class="faq__item">
+          <summary class="h3">{f.q}</summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <nav class="container others" aria-label="Other services">
+    <p class="label">Other services</p>
+    {others.map((o) => <a class="others__link" href={withBase(`/services/${o.slug}`)}>{o.name}</a>)}
+  </nav>
+
+  <CtaFooter />
+</Base>
+
+<script>
+  import { onPage } from '../../scripts/motion/transitions';
+  import { mountLiquid } from '../../scripts/gl/liquid';
+  onPage(() => {
+    const root = document.querySelector<HTMLElement>('[data-liquid]');
+    const gl = root?.querySelector<HTMLElement>('.svc-hero__gl');
+    return root && gl ? mountLiquid(gl, Number(root.dataset.liquid)) : undefined;
+  });
+</script>
+
+<style>
+  .svc-hero { min-height: 100svh; padding-top: 140px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: var(--gutter); }
+  .svc-hero__kicker { color: var(--c-lime); }
+  .svc-hero__title { margin: 18px 0 28px; font-size: clamp(3rem, 7.5vw, 8rem); font-weight: 800; line-height: 0.88; letter-spacing: -0.045em; text-transform: uppercase; }
+  .svc-hero__cta { display: inline-block; margin-top: 36px; padding: 16px 34px; border-radius: 999px; background: var(--c-white); color: var(--c-black); font-weight: 500; }
+  .svc-hero__gl { position: relative; height: min(70vh, 640px); }
+  :global(.liquid__canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .svc-tight { padding-top: 0; }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list__item { display: grid; grid-template-columns: clamp(64px, 7vw, 120px) 1fr; align-items: baseline; padding: 22px 0; border-bottom: 1px solid var(--c-line); }
+  .list__item .h3 { color: var(--c-white); }
+  .related { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gutter); }
+  .related__card { display: flex; flex-direction: column; gap: 12px; color: var(--c-white); }
+  :global(.related__img) { width: 100%; height: auto; border-radius: 14px; }
+  .related__badge { margin-left: 10px; color: var(--c-lime); }
+  .faq__item { border-bottom: 1px solid var(--c-line); padding: 22px 0; }
+  .faq__item summary { cursor: pointer; color: var(--c-white); list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  .faq__item summary::after { content: '+'; color: var(--c-lime); }
+  .faq__item[open] summary::after { content: '–'; }
+  .faq__item p { margin-top: 14px; max-width: 60ch; }
+  .others { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-bottom: 40px; }
+  .others__link { padding: 9px 18px; border-radius: 999px; border: 1px solid var(--c-line); }
+  .others__link:hover { border-color: var(--c-lime); color: var(--c-white); }
+  @media (max-width: 860px) {
+    .svc-hero { grid-template-columns: 1fr; min-height: auto; }
+    .svc-hero__gl { height: 52vh; order: -1; }
+    .related { grid-template-columns: 1fr; }
+  }
+</style>

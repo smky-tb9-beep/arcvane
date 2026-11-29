@@ -1,0 +1,18 @@
+---
+import LegalPage from '../components/LegalPage.astro';
+import { EMAIL } from '../lib/seo';
+import { withBase } from '../lib/url';
+---
+<LegalPage title="Privacy policy" description="How ARCVANE collects and uses personal information." updated="30 November 2026">
+  <p>This policy explains what information ARCVANE ("we") collects through this website and how we use it.</p>
+  <h2>What we collect</h2>
+  <p>When you send an enquiry through the "Start a project" form we receive the details you enter: your name, email, company, country, the services you are interested in, your timeline and your project description.</p>
+  <h2>How we use it</h2>
+  <p>We use these details only to reply to your enquiry and, if we work together, to deliver the project. We do not sell or share your information for marketing.</p>
+  <h2>Where it is stored</h2>
+  <p>Form submissions are delivered to our studio inbox through our form provider. We keep enquiries for up to 24 months and then delete them unless we are working together.</p>
+  <h2>Your rights</h2>
+  <p>You can ask us to see, correct or delete the information we hold about you at any time by emailing <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
+  <h2>Cookies</h2>
+  <p>See our <a href={withBase('/cookies')}>cookie policy</a>.</p>
+</LegalPage>

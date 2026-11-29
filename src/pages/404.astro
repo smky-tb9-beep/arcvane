@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import { withBase } from '../lib/url';
+---
+<Base title="Page not found" description="This page does not exist." noindex>
+  <section class="section container lost">
+    <p class="label lost__kicker">Error 404</p>
+    <h1 class="mega-title" aria-label="404 — lost">LOST<span class="star" aria-hidden="true">*</span>404</h1>
+    <p class="lede">The page you're looking for has moved or never existed.</p>
+    <div class="lost__links">
+      <a class="lost__btn" href={withBase('/')} data-magnetic>Back home</a>
+      <a class="lost__alt" href={withBase('/work')}>See our work</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .lost { min-height: 90svh; padding-top: 180px; display: flex; flex-direction: column; gap: 28px; }
+  .lost__kicker { color: var(--c-lime); }
+  .lost__links { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .lost__btn { padding: 16px 34px; border-radius: 999px; background: var(--c-lime); color: var(--c-black); font-weight: 600; }
+  .lost__alt { border-bottom: 1px solid var(--c-line); padding-bottom: 4px; color: var(--c-white); }
+</style>

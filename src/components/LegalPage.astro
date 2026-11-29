@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+interface Props { title: string; description: string; updated: string }
+const { title, description, updated } = Astro.props;
+---
+<Base title={title} description={description}>
+  <article class="section container legal">
+    <h1 class="h2">{title}</h1>
+    <p class="label legal__date">Last updated {updated}</p>
+    <div class="legal__body"><slot /></div>
+  </article>
+</Base>
+
+<style>
+  .legal { padding-top: 160px; max-width: 860px; }
+  .legal__date { margin-top: 16px; }
+  .legal__body { margin-top: 48px; display: flex; flex-direction: column; gap: 18px; }
+  .legal__body :global(h2) { margin-top: 24px; font-size: 1.4rem; }
+  .legal__body :global(a) { color: var(--c-lime); }
+</style>
