@@ -5,6 +5,13 @@ import { initReveals } from './reveals';
 import { initCursor } from './cursor';
 import { initMenu } from './menu';
 
+// The preloader plays once per session: strip it from incoming pages before they are swapped in.
+document.addEventListener('astro:before-swap', (e) => {
+  let seen = false;
+  try { seen = !!sessionStorage.getItem('av-loaded'); } catch { seen = false; }
+  if (seen) (e as Event & { newDocument: Document }).newDocument.querySelector('.preloader')?.remove();
+});
+
 onPage(() => {
   const lenis = initLenis();
   const offReveals = initReveals();

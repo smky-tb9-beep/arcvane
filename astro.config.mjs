@@ -8,4 +8,8 @@ export default defineConfig({
   outDir: process.env.OUT_DIR ?? './dist',
   trailingSlash: 'ignore',
   integrations: [sitemap()],
+  vite: {
+    // three.js add-ons import 'three'; point them at the WebGPU build so only one copy of three ships.
+    resolve: { alias: [{ find: /^three$/, replacement: 'three/webgpu' }] },
+  },
 });

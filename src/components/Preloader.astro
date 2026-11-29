@@ -1,0 +1,52 @@
+---
+// Plays once per browser session: the mark draws itself while a mono counter runs 0→100.
+// The logic is an inline script so it also runs after client-side navigation back to Home;
+// on any visit after the first it removes the overlay immediately.
+---
+<div class="preloader" aria-hidden="true">
+  <svg class="preloader__mark" viewBox="0 0 48 48">
+    <path d="M12 42 V24 A12 12 0 0 1 36 24 V42 M4 35 L44 25" pathLength="1" fill="none" stroke="#9cff33" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+  <span class="preloader__count">000</span>
+</div>
+<script is:inline data-astro-rerun>
+  (function () {
+    var el = document.querySelector('.preloader');
+    if (!el) return;
+    var seen = false;
+    try { seen = !!sessionStorage.getItem('av-loaded'); } catch (e) {}
+    if (seen) { el.remove(); return; }
+
+    var count = el.querySelector('.preloader__count');
+    var path = el.querySelector('path');
+    var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var minMs = reduced ? 300 : 1400, maxMs = 2400;
+    var start = performance.now(), ready = false, p = 0;
+    Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, maxMs); })]).then(function () { ready = true; });
+
+    function step(now) {
+      var elapsed = now - start;
+      var target = ready ? Math.min(1, elapsed / minMs) : Math.min(0.9, elapsed / maxMs);
+      p = Math.max(p, target);
+      count.textContent = String(Math.round(p * 100)).padStart(3, '0');
+      path.style.strokeDashoffset = String(1 - p);
+      if (p >= 1 || elapsed > maxMs) {
+        try { sessionStorage.setItem('av-loaded', '1'); } catch (e) {}
+        el.classList.add('is-done');
+        document.dispatchEvent(new Event('av:loaded'));
+        setTimeout(function () { el.remove(); }, reduced ? 0 : 700);
+        return;
+      }
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  })();
+</script>
+
+<style>
+  .preloader { position: fixed; inset: 0; z-index: 500; background: var(--c-black); display: grid; place-items: center; transition: clip-path 0.7s cubic-bezier(0.7, 0, 0.3, 1); clip-path: inset(0 0 0 0); }
+  .preloader.is-done { clip-path: inset(0 0 100% 0); pointer-events: none; }
+  .preloader__mark { width: 96px; height: 96px; }
+  .preloader__mark path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .preloader__count { position: absolute; right: var(--gutter); bottom: var(--gutter); font-family: var(--f-mono); font-size: clamp(2.5rem, 8vw, 6rem); color: var(--c-white); line-height: 1; }
+</style>

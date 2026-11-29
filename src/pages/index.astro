@@ -1,9 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Preloader from '../components/Preloader.astro';
 ---
-<Base title="Home" description="ARCVANE is a digital studio for AI, web development, SEO and social media marketing.">
-  <section class="container" style="padding-block: 20vh;">
-    <h1 class="mega" aria-label="ARCVANE">ARC<span class="star" aria-hidden="true">*</span>VANE</h1>
-    <p class="lede" style="margin-top: 2rem;">Engineered for attention.</p>
-  </section>
+<Base title="Home" description="ARCVANE is a digital studio for AI automation, web development, SEO and social media marketing — engineered for attention.">
+  <Preloader />
+  <Hero />
 </Base>

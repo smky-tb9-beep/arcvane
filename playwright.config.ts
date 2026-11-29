@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // Uses the locally installed Chrome (no Playwright browser download).
-const chrome = { channel: 'chrome' as const };
+// SwiftShader gives headless Chrome a software WebGL2 so 3D scenes can be tested.
+const chrome = { channel: 'chrome' as const, launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] } };
 
 export default defineConfig({
   testDir: 'tests/e2e',

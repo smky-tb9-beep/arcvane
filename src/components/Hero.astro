@@ -1,0 +1,56 @@
+---
+import { withBase } from '../lib/url';
+---
+<section class="hero" data-hero>
+  <div class="hero__stage">
+    <h1 class="hero__word mega" aria-label="ARCVANE">
+      <span class="hero__part" aria-hidden="true">ARC</span><span class="star" aria-hidden="true">*</span><span class="hero__part" aria-hidden="true">VANE</span>
+    </h1>
+
+    <picture class="hero__poster">
+      <img src={withBase('/og/hero-poster.jpg')} alt="" width="820" height="530" fetchpriority="high" decoding="async" />
+    </picture>
+
+    <div class="hero__foot container">
+      <p class="hero__intro">
+        Engineered for attention. ARCVANE is a digital studio building AI automation,
+        high-performance websites, SEO and social campaigns that turn attention into growth.
+      </p>
+      <a class="hero__cta" href={withBase('/work')} data-magnetic>Selected work</a>
+      <p class="hero__meta label">*Studio — Worldwide<br />AI · Web · SEO · Social</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { onPage } from '../scripts/motion/transitions';
+  import { mountHero } from '../scripts/gl/hero';
+  onPage(() => {
+    const root = document.querySelector<HTMLElement>('[data-hero]');
+    return root ? mountHero(root) : undefined;
+  });
+</script>
+
+<style>
+  .hero { position: relative; height: 210vh; }
+  .hero__stage { position: sticky; top: 0; height: 100svh; overflow: hidden; display: grid; place-items: center; }
+  .hero__word { position: absolute; top: 38%; left: 0; right: 0; translate: 0 -50%; text-align: center; font-size: 18.4vw; line-height: 0.8; z-index: 1; }
+  .hero__word .star { color: var(--c-white); }
+  .hero__poster { position: absolute; z-index: 2; width: min(56vw, 760px); left: 50%; top: 62%; translate: -50% -30%; pointer-events: none; }
+  .hero__poster img { width: 100%; height: auto; }
+  .hero.has-3d .hero__poster { display: none; }
+  :global(.hero__canvas) { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+  .hero__foot { position: absolute; z-index: 3; bottom: 28px; left: 0; right: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 24px; }
+  .hero__intro { max-width: 30ch; font-size: clamp(0.95rem, 1.2vw, 1.15rem); line-height: 1.45; color: var(--c-mist); }
+  .hero__cta { justify-self: center; padding: 14px 34px; border-radius: 999px; background: var(--c-white); color: var(--c-black); font-weight: 500; font-size: 1.1rem; }
+  .hero__meta { justify-self: end; text-align: right; line-height: 1.6; }
+
+  @media (max-width: 760px) {
+    .hero { height: 170vh; }
+    .hero__word { top: 30%; }
+    .hero__poster { width: 86vw; top: 55%; }
+    .hero__foot { grid-template-columns: 1fr; gap: 16px; }
+    .hero__cta { justify-self: start; }
+    .hero__meta { justify-self: start; text-align: left; }
+  }
+</style>
