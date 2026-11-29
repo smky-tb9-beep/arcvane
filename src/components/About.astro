@@ -1,0 +1,81 @@
+---
+import { statements } from '../data/home';
+// DesignCube-style About: a giant ABOUT*US title fades back while a 3D block rotates through
+// four numbered faces as you scroll. Without JS, on phones or with reduced motion the faces
+// are a plain stacked list (the section only becomes 3D when the script adds `.is-3d`).
+---
+<section class="about" data-section="about" aria-labelledby="about-title">
+  <div class="about__stage">
+    <h2 id="about-title" class="about__title mega-title" aria-label="About us">ABOUT<span class="star" aria-hidden="true">*</span>US</h2>
+    <div class="about__scene">
+      <div class="prism">
+        {statements.map((s, i) => (
+          <article class="face" data-face style={`--i:${i}`}>
+            <span class="face__corner face__corner--tl" aria-hidden="true"></span>
+            <span class="face__corner face__corner--br" aria-hidden="true"></span>
+            <p class="face__kicker">{s.title}</p>
+            <p class="face__text">{s.text}</p>
+            <span class="face__num" aria-hidden="true">{s.n}</span>
+          </article>
+        ))}
+      </div>
+    </div>
+    <div class="about__scroll" aria-hidden="true"><span></span></div>
+  </div>
+</section>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { onPage } from '../scripts/motion/transitions';
+  import { getPrefs } from '../scripts/motion/prefs';
+  gsap.registerPlugin(ScrollTrigger);
+
+  onPage(() => {
+    const root = document.querySelector<HTMLElement>('[data-section="about"]');
+    if (!root) return;
+    const p = getPrefs();
+    if (p.reducedMotion || matchMedia('(max-width: 860px)').matches) return;
+
+    root.classList.add('is-3d');
+    const prism = root.querySelector<HTMLElement>('.prism')!;
+    const faces = root.querySelectorAll('[data-face]').length;
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        scrollTrigger: { trigger: root, start: 'top top', end: 'bottom bottom', scrub: 0.8 },
+      });
+      tl.fromTo('.about__title', { color: '#ffffff' }, { color: '#161616', duration: 0.6 }, 0)
+        .fromTo('.about__scene', { autoAlpha: 0, scale: 0.85 }, { autoAlpha: 1, scale: 1, duration: 0.6 }, 0.1)
+        .to(prism, { rotateX: (faces - 1) * 90, duration: faces - 1, ease: 'none' }, 0.7)
+        .to('.about__scroll span', { yPercent: 160, duration: faces - 1 + 0.7, ease: 'none' }, 0);
+    }, root);
+    requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => { ctx.revert(); root.classList.remove('is-3d'); };
+  });
+</script>
+
+<style>
+  .about { --h: clamp(240px, 34vh, 340px); padding-block: clamp(96px, 12vw, 180px); }
+  .about__title { padding-inline: var(--gutter); text-align: center; font-size: clamp(3rem, 17.5vw, 20rem); }
+  .about__title .star { color: inherit; }
+  .about__scene { margin-top: clamp(40px, 6vw, 80px); padding-inline: var(--gutter); }
+  .prism { display: grid; gap: 16px; }
+  .face { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 18px; min-height: var(--h); padding: clamp(24px, 3.5vw, 56px); border: 1px solid var(--c-line); background: var(--c-black); overflow: hidden; }
+  .face__kicker { color: var(--c-lime); font-size: clamp(1.2rem, 2vw, 1.8rem); position: relative; z-index: 1; }
+  .face__text { color: var(--c-white); font-size: clamp(1.4rem, 2.6vw, 2.4rem); line-height: 1.2; max-width: 30ch; position: relative; z-index: 1; }
+  .face__num { position: absolute; right: clamp(16px, 3vw, 48px); top: 50%; translate: 0 -50%; font-size: clamp(6rem, 15vw, 14rem); font-weight: 800; letter-spacing: -0.05em; color: #1d1d1d; line-height: 1; }
+  .face__corner { position: absolute; width: 22px; height: 22px; border-color: var(--c-mist); opacity: 0.5; }
+  .face__corner--tl { left: 8px; top: 8px; border-left: 1px solid; border-top: 1px solid; }
+  .face__corner--br { right: 8px; bottom: 8px; border-right: 1px solid; border-bottom: 1px solid; }
+  .about__scroll { display: none; }
+
+  /* 3D mode (desktop, motion allowed): pinned stage, title behind, rotating prism in front. */
+  .about.is-3d { height: 420vh; padding-block: 0; }
+  .about.is-3d .about__stage { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; overflow: hidden; }
+  .about.is-3d .about__title { position: absolute; top: 50%; left: 0; right: 0; translate: 0 -50%; }
+  .about.is-3d .about__scene { position: relative; margin: 0; width: min(88vw, 1180px); height: var(--h); perspective: 1400px; }
+  .about.is-3d .prism { position: absolute; inset: 0; display: block; transform-style: preserve-3d; transform-origin: 50% 50% calc(var(--h) / -2); }
+  .about.is-3d .face { position: absolute; inset: 0; backface-visibility: hidden; background: rgba(0, 0, 0, 0.92); transform-origin: 50% 50% calc(var(--h) / -2); transform: rotateX(calc(var(--i) * -90deg)); }
+  .about.is-3d .about__scroll { display: block; position: absolute; bottom: 40px; left: 50%; translate: -50% 0; width: 34px; height: 70px; border: 1.5px solid var(--c-lime); border-radius: 999px; overflow: hidden; }
+  .about.is-3d .about__scroll span { display: block; width: 100%; height: 38%; background: var(--c-lime); border-radius: 999px; }
+</style>

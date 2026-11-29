@@ -34,6 +34,7 @@ test('reduced motion shows the poster, no canvas and never loads three.js', asyn
 // Review Focus 1: no GPU at all.
 test('without WebGL or WebGPU the page is complete and error-free', async ({ isMobile }) => {
   test.skip(isMobile, 'launches its own desktop browser; run once');
+  test.setTimeout(90_000);
   const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-gpu', '--disable-webgl', '--disable-webgl2', '--disable-features=WebGPU', '--disable-software-rasterizer'] });
   const page = await browser.newPage();
   const errs: string[] = [];

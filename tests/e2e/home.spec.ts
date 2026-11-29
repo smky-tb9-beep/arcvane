@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test('home sections appear in the DesignCube-inspired order', async ({ page }) => {
   await page.goto('/');
   const order = await page.$$eval('main [data-section]', (els) => els.map((e) => (e as HTMLElement).dataset.section));
-  expect(order).toEqual(['hero', 'statements', 'metrics', 'services', 'selected-work', 'in-detail', 'cta']);
+  expect(order).toEqual(['hero', 'about', 'metrics', 'services', 'selected-work', 'in-detail', 'cta']);
 });
 
 test('the home page never shows a price', async ({ page }) => {
