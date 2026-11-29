@@ -14,11 +14,11 @@ export default defineConfig({
     { name: 'base-path', testMatch: /base-path\.spec\.ts/, use: { ...chrome, baseURL: 'http://localhost:4322/arcvane-website/' } },
   ],
   webServer: [
-    { command: 'npm run build && npx astro preview --port 4321', url: 'http://localhost:4321', reuseExistingServer: true, timeout: 180_000 },
+    { command: 'npm run build && npx astro preview --port 4321', url: 'http://localhost:4321', reuseExistingServer: false, timeout: 180_000 },
     {
       command: 'node scripts/serve-base.mjs',
       url: 'http://localhost:4322/arcvane-website/',
-      reuseExistingServer: true,
+      reuseExistingServer: false,
       timeout: 180_000,
     },
   ],

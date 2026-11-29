@@ -1,0 +1,25 @@
+---
+interface Props {
+  variant?: 'mark' | 'wordmark' | 'full';
+  animate?: boolean;
+  class?: string;
+}
+const { variant = 'full', animate = false, class: cls = '' } = Astro.props;
+// Mark: an arch (the arc) with a blade (the vane) slicing across it.
+const MARK_PATH = 'M12 39 V21 A12 12 0 0 1 36 21 V39 M4 32 L44 22';
+---
+<span class:list={['logo', `logo--${variant}`, { 'logo--animate': animate }, cls]} aria-label="ARCVANE" role="img">
+  {variant !== 'wordmark' && (
+    <svg class="logo__mark" viewBox="0 0 48 48" aria-hidden="true">
+      <path d={MARK_PATH} pathLength="1" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  )}
+  {variant !== 'mark' && <span class="logo__word" aria-hidden="true">ARCVANE</span>}
+</span>
+
+<style>
+  .logo { display: inline-flex; align-items: center; gap: 0.5em; color: var(--c-white); line-height: 1; }
+  .logo__mark { width: 1.6em; height: 1.6em; color: var(--c-lime); }
+  .logo__word { font-family: var(--f-display); font-weight: 800; letter-spacing: 0.08em; font-size: 1em; }
+  .logo--animate .logo__mark path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+</style>

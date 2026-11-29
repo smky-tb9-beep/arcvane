@@ -4,15 +4,17 @@ import '@fontsource/jetbrains-mono/400.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/typography.css';
-import { withBase } from '../lib/url';
+import Seo from '../components/Seo.astro';
 
 interface Props {
   title: string;
   description: string;
   image?: string;
   noindex?: boolean;
+  jsonLd?: object[];
 }
-const { title, description } = Astro.props;
+const { title, description, image, noindex, jsonLd } = Astro.props;
+const path = Astro.url.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length) || '/';
 ---
 <!doctype html>
 <html lang="en">
@@ -20,9 +22,7 @@ const { title, description } = Astro.props;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />
-    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
-    <title>{title}</title>
-    <meta name="description" content={description} />
+    <Seo title={title} description={description} path={path} image={image} noindex={noindex} jsonLd={jsonLd} />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
