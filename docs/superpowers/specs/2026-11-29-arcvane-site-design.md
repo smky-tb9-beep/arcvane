@@ -19,6 +19,17 @@ The site is a **brand showcase and portfolio**, built to Awwwards standard. Its 
 - **No pricing anywhere on the site.** Pricing is handled privately in proposals.
 - Static output only (no server, no database). Deploys to GitHub Pages now, Hostinger later.
 
+## 2a. Revision 2026-11-29 — DesignCube-inspired direction (supersedes conflicting lines below)
+
+The owner loves the feel of the free Framer template DesignCube (designcube.framer.ai). ARCVANE keeps its own name, copy, layout details and 3D, but adopts that template's *feel*. We do **not** copy its markup, assets, text or exact layouts.
+
+- **Palette:** pure Black `#000000` background · White `#FFFFFF` headlines · Mist `#CCCCCC` body text · Lime `#9CFF33` accent (numbers, stats, active nav outline) · Charcoal `#262626` surfaces. Replaces Obsidian/Bone/Signal/Graphite/Ash.
+- **Type:** one neo-grotesk family, Inter (variable, self-hosted): heavy uppercase display, regular/light body. JetBrains Mono stays for small labels. Replaces Clash Display/General Sans.
+- **Signature devices:** giant full-width uppercase wordmark split by an asterisk (`ARC*VANE`, `SELECTED*WORK`, `CLIENT*VOICES`); floating pill nav centred at top with lime-outlined active item and a white "Start a project" pill; large section titles that stay sticky on the left while content scrolls on the right; lime numbered lists (01, 02…).
+- **Hero:** giant `ARC*VANE` wordmark with a **3D tilted device card** rising over it on scroll (three.js/WebGPU: a dark glass slab with a lime rim light, showing a looping showreel of our work, tilting toward the cursor). Liquid-metal morph moves to the service pages as accents.
+- **Home order:** Hero → intro + location line → numbered statements → key metrics (lime numbers grid) → services (sticky title + lime numbered list) → selected work (device-mockup mosaic with depth/parallax) → client voices → awards/recognition (only if real) → CTA → footer. Team section optional, off by default.
+- Everything else in this spec (no pricing, static, SEO, accessibility, fallbacks, deployment, testing) is unchanged.
+
 ## 2. Brand
 
 | Element | Decision |
