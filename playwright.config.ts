@@ -1,0 +1,25 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// Uses the locally installed Chrome (no Playwright browser download).
+const chrome = { channel: 'chrome' as const };
+
+export default defineConfig({
+  testDir: 'tests/e2e',
+  timeout: 45_000,
+  reporter: [['list']],
+  use: { trace: 'retain-on-failure' },
+  projects: [
+    { name: 'desktop-1440', testIgnore: /base-path/, use: { ...chrome, viewport: { width: 1440, height: 900 }, baseURL: 'http://localhost:4321' } },
+    { name: 'mobile-390', testIgnore: /base-path/, use: { ...devices['iPhone 13'], ...chrome, defaultBrowserType: 'chromium', baseURL: 'http://localhost:4321' } },
+    { name: 'base-path', testMatch: /base-path\.spec\.ts/, use: { ...chrome, baseURL: 'http://localhost:4322/arcvane-website/' } },
+  ],
+  webServer: [
+    { command: 'npm run build && npx astro preview --port 4321', url: 'http://localhost:4321', reuseExistingServer: true, timeout: 180_000 },
+    {
+      command: 'node scripts/serve-base.mjs',
+      url: 'http://localhost:4322/arcvane-website/',
+      reuseExistingServer: true,
+      timeout: 180_000,
+    },
+  ],
+});
