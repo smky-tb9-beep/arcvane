@@ -1,0 +1,25 @@
+---
+import { testimonials } from '../data/home';
+// Renders nothing until real testimonials are added in src/data/home.ts.
+---
+{testimonials.length > 0 && (
+  <section class="section voices" data-section="client-voices" aria-labelledby="voices-title">
+    <h2 id="voices-title" class="mega-title container" aria-label="Client voices">CLIENT<span class="star" aria-hidden="true">*</span>VOICES</h2>
+    <div class="container voices__grid">
+      {testimonials.map((t) => (
+        <figure class="voice" data-reveal="fade">
+          <blockquote class="voice__quote">“{t.quote}”</blockquote>
+          <figcaption class="voice__by"><strong>{t.name}</strong><span class="label">{t.role}, {t.company}</span></figcaption>
+        </figure>
+      ))}
+    </div>
+  </section>
+)}
+
+<style>
+  .voices__grid { margin-top: clamp(48px, 7vw, 100px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gutter); }
+  .voice { margin: 0; padding: clamp(24px, 3vw, 44px); border-radius: 24px; background: var(--c-charcoal); display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }
+  .voice__quote { margin: 0; font-size: clamp(1.2rem, 1.8vw, 1.7rem); color: var(--c-white); line-height: 1.35; }
+  .voice__by { display: flex; flex-direction: column; gap: 4px; color: var(--c-white); }
+  @media (max-width: 760px) { .voices__grid { grid-template-columns: 1fr; } }
+</style>

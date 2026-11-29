@@ -1,7 +1,7 @@
 ---
 import { withBase } from '../lib/url';
 ---
-<section class="hero" data-hero>
+<section class="hero" data-hero data-section="hero">
   <div class="hero__stage">
     <h1 class="hero__word mega" aria-label="ARCVANE">
       <span class="hero__part" aria-hidden="true">ARC</span><span class="star" aria-hidden="true">*</span><span class="hero__part" aria-hidden="true">VANE</span>
@@ -47,9 +47,9 @@ import { withBase } from '../lib/url';
 
   @media (max-width: 760px) {
     .hero { height: 170vh; }
-    .hero__word { top: 30%; }
-    .hero__poster { width: 86vw; top: 55%; }
-    .hero__foot { grid-template-columns: 1fr; gap: 16px; }
+    .hero__word { top: 22%; }
+    .hero__poster { width: 86vw; top: 42%; }
+    .hero__foot { grid-template-columns: 1fr; gap: 16px; bottom: 0; padding-top: 72px; padding-bottom: 24px; background: linear-gradient(to bottom, transparent, var(--c-black) 38%); }
     .hero__cta { justify-self: start; }
     .hero__meta { justify-self: start; text-align: left; }
   }

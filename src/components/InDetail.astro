@@ -1,0 +1,63 @@
+---
+import { Image } from 'astro:assets';
+import { getAllWork } from '../lib/work';
+import { withBase } from '../lib/url';
+
+// Every gallery screenshot from every project, dealt round-robin into three parallax columns.
+const work = await getAllWork();
+const shots = work.flatMap((w) => w.data.gallery.map((img, i) => ({ img, slug: w.id, title: w.data.title, concept: w.data.placeholder, i })));
+const cols: (typeof shots)[] = [[], [], []];
+shots.forEach((s, i) => cols[i % 3].push(s));
+---
+<section class="section indetail" data-section="in-detail" aria-labelledby="indetail-title">
+  <h2 id="indetail-title" class="mega-title container" aria-label="In detail">IN<span class="star" aria-hidden="true">*</span>DETAIL</h2>
+  <div class="container indetail__wall">
+    {cols.map((col, c) => (
+      <div class="indetail__col" data-speed={[-0.12, 0.1, -0.06][c]}>
+        {col.map((s) => (
+          <a class="shot" href={withBase(`/work/${s.slug}`)} data-cursor="View">
+            <Image src={s.img} alt={`${s.title} — screen ${s.i + 1}`} widths={[480, 800]} sizes="(max-width: 760px) 90vw, 30vw" class="shot__img" loading="lazy" />
+            <span class="shot__cap label">{s.title}{s.concept && ' · Concept'}</span>
+          </a>
+        ))}
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { onPage } from '../scripts/motion/transitions';
+  import { getPrefs } from '../scripts/motion/prefs';
+  gsap.registerPlugin(ScrollTrigger);
+
+  onPage(() => {
+    const wall = document.querySelector<HTMLElement>('.indetail__wall');
+    if (!wall || getPrefs().reducedMotion || matchMedia('(max-width: 760px)').matches) return;
+    const ctx = gsap.context(() => {
+      wall.querySelectorAll<HTMLElement>('.indetail__col').forEach((col) => {
+        const speed = Number(col.dataset.speed);
+        gsap.fromTo(col, { yPercent: -speed * 50 }, { yPercent: speed * 50, ease: 'none', scrollTrigger: { trigger: wall, start: 'top bottom', end: 'bottom top', scrub: true } });
+      });
+    });
+    return () => ctx.revert();
+  });
+</script>
+
+<style>
+  .indetail { overflow: hidden; }
+  .indetail__wall { margin-top: clamp(48px, 7vw, 100px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); align-items: start; }
+  .indetail__col { display: flex; flex-direction: column; gap: var(--gutter); will-change: transform; }
+  .indetail__col:nth-child(2) { margin-top: 12vw; }
+  .shot { position: relative; display: block; border-radius: 18px; overflow: hidden; background: var(--c-charcoal); }
+  :global(.shot__img) { width: 100%; height: auto; transition: transform 0.8s var(--ease-out-expo), filter 0.5s; filter: grayscale(0.35) brightness(0.85); }
+  .shot:hover :global(.shot__img) { transform: scale(1.04); filter: none; }
+  .shot__cap { position: absolute; left: 14px; bottom: 12px; padding: 6px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.7); color: var(--c-white); }
+  @media (max-width: 760px) {
+    .indetail__wall { grid-template-columns: 1fr 1fr; }
+    .indetail__col:nth-child(2) { margin-top: 0; }
+    .indetail__col:nth-child(3) { display: contents; }
+    .shot__cap { left: 8px; bottom: 8px; padding: 4px 8px; font-size: 0.62rem; }
+  }
+</style>

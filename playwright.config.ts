@@ -7,6 +7,8 @@ const chrome = { channel: 'chrome' as const, launchOptions: { args: ['--enable-u
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 45_000,
+  // Software-rendered WebGL is CPU heavy; more workers starve each other.
+  workers: 3,
   reporter: [['list']],
   use: { trace: 'retain-on-failure' },
   projects: [

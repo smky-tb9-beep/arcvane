@@ -1,0 +1,43 @@
+import { test, expect } from '@playwright/test';
+
+test('home sections appear in the DesignCube-inspired order', async ({ page }) => {
+  await page.goto('/');
+  const order = await page.$$eval('main [data-section]', (els) => els.map((e) => (e as HTMLElement).dataset.section));
+  expect(order).toEqual(['hero', 'statements', 'metrics', 'services', 'in-detail', 'cta']);
+});
+
+test('the home page never shows a price', async ({ page }) => {
+  await page.goto('/');
+  const text = await page.locator('body').innerText();
+  expect(text).not.toMatch(/£|\$\s?\d|\bRs\.?\s?\d|PKR|\bprice|\bpricing/i);
+});
+
+test('every Start a project link points to the contact page', async ({ page }) => {
+  await page.goto('/');
+  const hrefs = await page.getByRole('link', { name: /start a project/i }).evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  expect(hrefs.length).toBeGreaterThan(0);
+  for (const h of hrefs) expect(h).toMatch(/\/contact\/?$/);
+});
+
+test('services list shows the four services numbered in lime', async ({ page }) => {
+  await page.goto('/');
+  const items = page.locator('[data-section="services"] [data-service]');
+  await expect(items).toHaveCount(4);
+  await expect(items.first()).toContainText('AI & Automation');
+  const color = await items.first().locator('.num').evaluate((e) => getComputedStyle(e).color);
+  expect(color).toBe('rgb(156, 255, 51)');
+});
+
+test('client voices stays hidden until real testimonials exist', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('[data-section="client-voices"]')).toHaveCount(0);
+});
+
+test('IN*DETAIL screenshots each link to their case study', async ({ page }) => {
+  await page.goto('/');
+  const links = page.locator('[data-section="in-detail"] a');
+  expect(await links.count()).toBeGreaterThanOrEqual(4);
+  for (const h of await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
+    expect(h).toMatch(/\/work\/[a-z0-9-]+\/?$/);
+  }
+});

@@ -78,11 +78,13 @@ export async function createHeroScene(canvas: HTMLCanvasElement, tier: Exclude<T
       pointer.sx = MathUtils.damp(pointer.sx, pointer.x, 4, dt);
       pointer.sy = MathUtils.damp(pointer.sy, pointer.y, 4, dt);
       const e = 1 - Math.pow(1 - progress, 3);
-      device.position.y = MathUtils.lerp(-1.9, 0.05, e) + Math.sin(t * 0.9) * 0.03;
+      // Portrait screens: keep the device between the wordmark and the intro text.
+      const portrait = camera.aspect < 1;
+      device.position.y = MathUtils.lerp(portrait ? -0.35 : -1.9, portrait ? 0.55 : 0.05, e) + Math.sin(t * 0.9) * 0.03;
       device.rotation.x = MathUtils.lerp(-0.62, 0, e) - pointer.sy * 0.18;
       device.rotation.y = MathUtils.lerp(0.28, 0, e) + pointer.sx * 0.28;
       device.rotation.z = MathUtils.lerp(-0.06, 0, e);
-      const s = MathUtils.lerp(0.78, 1.08, e);
+      const s = portrait ? MathUtils.lerp(0.62, 0.8, e) : MathUtils.lerp(0.78, 1.08, e);
       device.scale.setScalar(s);
       lime.position.x = -3 + pointer.sx * 1.5;
       screen.update(dt, t);

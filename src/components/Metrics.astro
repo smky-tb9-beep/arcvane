@@ -1,0 +1,24 @@
+---
+import { metrics } from '../data/home';
+---
+<section class="section container split" data-section="metrics" aria-labelledby="metrics-title">
+  <h2 id="metrics-title" class="split__title h2">Key<br />Metrics</h2>
+  <div class="metrics">
+    {metrics.map((m) => (
+      <div class="metric" data-reveal="fade">
+        <p class="num metric__value" data-count={m.value}>{m.value}</p>
+        <p class="h3 metric__label">{m.label}</p>
+        <p class="metric__text">{m.text}</p>
+      </div>
+    ))}
+  </div>
+</section>
+
+<style>
+  .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(48px, 7vw, 110px) var(--gutter); }
+  .metric__value { font-size: clamp(3.2rem, 6.5vw, 6rem); }
+  .metric__label { margin-top: 8px; font-size: clamp(1.4rem, 2.2vw, 2.2rem); color: var(--c-white); }
+  .metric__text { margin-top: 16px; max-width: 36ch; }
+  .metric:first-child { grid-column: 1 / -1; }
+  @media (max-width: 560px) { .metrics { grid-template-columns: 1fr; } }
+</style>

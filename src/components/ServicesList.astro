@@ -1,0 +1,35 @@
+---
+import { services } from '../data/services';
+import { withBase } from '../lib/url';
+---
+<section class="section container split" data-section="services" aria-labelledby="services-title">
+  <h2 id="services-title" class="split__title h2">Services</h2>
+  <ol class="svc">
+    {services.map((s, i) => (
+      <li class="svc__item" data-service={s.slug}>
+        <a class="svc__link" href={withBase(`/services/${s.slug}`)} data-cursor="Explore">
+          <span class="num">{String(i + 1).padStart(2, '0')}</span>
+          <h3 class="h3 svc__name">{s.name}</h3>
+          <p class="svc__text">{s.summary}</p>
+          <ul class="svc__tags">{s.deliverables.slice(0, 3).map((d) => <li class="label">{d}</li>)}</ul>
+        </a>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .svc { list-style: none; margin: 0; padding: 0; }
+  .svc__item + .svc__item { margin-top: clamp(56px, 8vw, 120px); }
+  .svc__link { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); column-gap: var(--gutter); row-gap: 10px; align-items: end; }
+  .svc__link .num { grid-column: 1 / -1; }
+  .svc__name { color: var(--c-white); font-size: clamp(1.8rem, 3vw, 2.6rem); transition: color 0.3s; }
+  .svc__link:hover .svc__name { color: var(--c-lime); }
+  .svc__text { align-self: end; }
+  .svc__tags { grid-column: 2; list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .svc__tags li { border: 1px solid var(--c-line); border-radius: 999px; padding: 6px 12px; font-size: 0.7rem; }
+  @media (max-width: 760px) {
+    .svc__link { grid-template-columns: 1fr; }
+    .svc__tags { grid-column: 1; }
+  }
+</style>
