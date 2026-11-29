@@ -15,7 +15,7 @@
 - Tokens become `--c-black #000000 --c-white #FFFFFF --c-mist #CCCCCC --c-lime #9CFF33 --c-charcoal #262626`; fonts Inter (variable) + JetBrains Mono. Smoke test expects body background `rgb(0, 0, 0)`.
 - Nav = floating centred pill bar; active item has a lime outline.
 - Task 5 hero = giant `ARC*VANE` wordmark (`<h1>` text "ARCVANE" visually split by an asterisk; tagline "Engineered for attention." in an `<p>` below) + 3D tilted device slab (lime rim light, video texture of a showreel poster/loop, tilts to cursor, rises on scroll). `HeroScene.setMorph` stays for service-page accents (Task 9) via the liquid material.
-- Task 6 home sections = intro/location line, numbered statements, metrics grid (lime numbers), services with sticky left title + lime numbered list, client voices (giant `CLIENT*VOICES` title), CTA. Task 7 work strip becomes a device-mockup mosaic with depth parallax; service cards keep their 3D tilt but use the lime/black palette.
+- Task 6 home sections = intro/location line, numbered statements, metrics grid (lime numbers), services with sticky left title + lime numbered list, client voices (giant `CLIENT*VOICES` title), screenshot gallery (giant `IN*DETAIL` title; images from every work entry's `gallery`, each linking to its case study; replaces awards), CTA. Task 7 work strip becomes a device-mockup mosaic with depth parallax; service cards keep their 3D tilt but use the lime/black palette.
 - Smoke test `<h1>` check becomes: contains "ARCVANE"; "Engineered for attention." visible on home.
 
 ## Global Constraints
