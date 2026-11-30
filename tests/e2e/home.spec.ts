@@ -19,10 +19,10 @@ test('every Start a project link points to the contact page', async ({ page }) =
   for (const h of hrefs) expect(h).toMatch(/\/contact\/?$/);
 });
 
-test('services list shows the four services numbered in lime', async ({ page }) => {
+test('services list shows all twelve services numbered in lime', async ({ page }) => {
   await page.goto('/');
   const items = page.locator('[data-section="services"] [data-service]');
-  await expect(items).toHaveCount(4);
+  await expect(items).toHaveCount(12);
   await expect(items.first()).toContainText('AI & Automation');
   const color = await items.first().locator('.num').evaluate((e) => getComputedStyle(e).color);
   expect(color).toBe('rgb(156, 255, 51)');
@@ -40,4 +40,13 @@ test('IN*DETAIL screenshots each link to their case study', async ({ page }) => 
   for (const h of await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
     expect(h).toMatch(/\/work\/[a-z0-9-]+\/?$/);
   }
+});
+
+test('service ticker under the nav lists every service and loops seamlessly', async ({ page }) => {
+  await page.goto('/');
+  const ticker = page.locator('.hero [data-ticker]');
+  await expect(ticker.getByRole('list', { name: 'Our services' }).getByRole('listitem')).toHaveCount(12);
+  await expect(ticker).toContainText('Video Editing');
+  // The second copy only exists for the loop and is hidden from assistive tech.
+  await expect(ticker.locator('ul[aria-hidden="true"]')).toHaveCount(1);
 });

@@ -12,6 +12,6 @@ challenge: Brands post inconsistently and can't tell which content actually brin
 solution: A studio concept for a repeatable content system with templates, a weekly short-form video pipeline and paid campaigns measured against sales.
 metrics: []
 featured: true
-order: 4
+order: 7
 placeholder: true
 ---

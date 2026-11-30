@@ -59,6 +59,102 @@ export const services: Service[] = [
       { q: 'Do you create the content?', a: 'Yes — strategy, design, video and copy, with your approval before anything is published.' },
     ],
   },
+  {
+    slug: 'video',
+    name: 'Video Editing',
+    short: 'Video',
+    summary: 'Edited, colour-graded video for ads, reels, YouTube and brand stories — cut to hold attention from the first second.',
+    deliverables: ['Short-form reels, shorts and TikToks', 'YouTube and long-form editing', 'Colour grading, sound and captions', 'Motion graphics and brand intros'],
+    process: ['Brief, hook and storyboard', 'First cut from your footage', 'Grade, sound and captions', 'Final exports for every platform'],
+    faq: [
+      { q: 'Do you shoot the footage too?', a: 'We edit footage you supply and can arrange filming for larger productions.' },
+      { q: 'How many revisions are included?', a: 'Two rounds of changes on every edit, agreed up front so nothing drags on.' },
+    ],
+  },
+  {
+    slug: 'uiux',
+    name: 'UI/UX Design',
+    short: 'UI/UX',
+    summary: 'Interfaces that feel obvious to use — researched, wireframed and designed so people find what they need and act on it.',
+    deliverables: ['User flows and wireframes', 'High-fidelity UI in Figma', 'Clickable prototypes', 'Design systems and handoff'],
+    process: ['Understand users and goals', 'Wireframe the key journeys', 'Design and prototype', 'Test, refine and hand off'],
+    faq: [
+      { q: 'Can you redesign our existing product?', a: 'Yes. We start with an audit of what works today, then improve the journeys that matter most.' },
+      { q: 'Do you work with our developers?', a: 'Yes — we hand off organised Figma files and stay available while they build.' },
+    ],
+  },
+  {
+    slug: 'branding',
+    name: 'Branding',
+    short: 'Branding',
+    summary: 'A clear, memorable identity — logo, colour, type and voice — that makes your business recognisable everywhere it shows up.',
+    deliverables: ['Logo and visual identity', 'Colour, type and brand guidelines', 'Brand voice and messaging', 'Stationery and social templates'],
+    process: ['Research the market and audience', 'Explore creative directions', 'Refine the chosen identity', 'Deliver guidelines and assets'],
+    faq: [
+      { q: 'Can you refresh our brand rather than start over?', a: 'Yes. Many clients need an evolution that keeps the recognition they have already earned.' },
+      { q: 'What files do we get?', a: 'Every logo in vector and web formats, plus guidelines and ready-made templates.' },
+    ],
+  },
+  {
+    slug: 'graphic',
+    name: 'Graphic Design',
+    short: 'Graphics',
+    summary: 'Print and digital design — social posts, ads, packaging and brochures — consistent with your brand and built to be noticed.',
+    deliverables: ['Social media and ad creatives', 'Packaging and labels', 'Brochures, flyers and menus', 'Presentations and pitch decks'],
+    process: ['Brief and references', 'First concepts', 'Revisions', 'Print-ready and web files'],
+    faq: [
+      { q: 'Do you handle printing?', a: 'We prepare print-ready files to your printer’s specification and can recommend printers.' },
+      { q: 'Can we order designs on an ongoing basis?', a: 'Yes. Many clients keep a monthly design allowance for regular content.' },
+    ],
+  },
+  {
+    slug: 'ecommerce',
+    name: 'E-commerce Solutions',
+    short: 'E-commerce',
+    summary: 'Online stores that are fast, easy to manage and built to sell — with checkout, delivery and WhatsApp ordering set up.',
+    deliverables: ['Custom, Shopify and WooCommerce stores', 'Online payments, cash on delivery and shipping', 'Product, stock and order management', 'Abandoned-cart and order automations'],
+    process: ['Plan catalogue and checkout', 'Design the store', 'Build, connect payments and test orders', 'Launch and grow sales'],
+    faq: [
+      { q: 'Can customers pay cash on delivery?', a: 'Yes. We set up the payment options your customers actually use, including cash on delivery.' },
+      { q: 'Can we add products ourselves?', a: 'Yes. Every store comes with a simple admin and a walkthrough for your team.' },
+    ],
+  },
+  {
+    slug: 'apps',
+    name: 'Mobile App Design',
+    short: 'Apps',
+    summary: 'Mobile app design and development for iOS and Android — smooth, focused experiences that people keep coming back to.',
+    deliverables: ['App UX and interface design', 'iOS and Android development', 'Backend, login and notifications', 'App Store and Play Store launch'],
+    process: ['Define the core features', 'Design and prototype', 'Build and test on devices', 'Launch and iterate'],
+    faq: [
+      { q: 'Do we need separate iOS and Android apps?', a: 'Usually not. We build cross-platform so one codebase serves both.' },
+      { q: 'Should we start with an app or a website?', a: 'We will tell you honestly — many businesses get further, faster with a strong mobile website first.' },
+    ],
+  },
+  {
+    slug: 'content',
+    name: 'Content Creation',
+    short: 'Content',
+    summary: 'Blogs, copy, graphics and video made to a plan — content that answers your customers’ questions and keeps your brand visible.',
+    deliverables: ['Website and landing-page copy', 'SEO blogs and articles', 'Social graphics and carousels', 'Product photography direction'],
+    process: ['Topics from real customer questions', 'Monthly content calendar', 'Create and approve', 'Publish and measure'],
+    faq: [
+      { q: 'Will the content sound like us?', a: 'Yes. We document your tone of voice first and you approve everything before it goes live.' },
+      { q: 'Can you write in Urdu as well as English?', a: 'Yes — bilingual content is something we do regularly.' },
+    ],
+  },
+  {
+    slug: 'consulting',
+    name: 'Consulting Services',
+    short: 'Consulting',
+    summary: 'Straight advice on your digital presence — what to fix, what to build next and where your budget will do the most good.',
+    deliverables: ['Website and marketing audits', 'Digital strategy and roadmap', 'Tool and platform selection', 'Team training and workshops'],
+    process: ['Discovery call', 'Audit and research', 'Written recommendations', 'Follow-up and support'],
+    faq: [
+      { q: 'Do we have to hire you to build what you recommend?', a: 'No. The roadmap is yours to use with any team.' },
+      { q: 'How long does an audit take?', a: 'Most audits are delivered within one to two weeks.' },
+    ],
+  },
 ];
 
 export const getService = (slug: string) => services.find((s) => s.slug === slug);

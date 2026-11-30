@@ -8,7 +8,8 @@ import { withBase } from '../../lib/url';
 
 const work = await getAllWork();
 const nameOf = (slug: string) => services.find((s) => s.slug === slug)?.short ?? slug;
-const chips = [{ slug: '', name: 'All' }, ...services.map((s) => ({ slug: s.slug, name: s.name }))];
+const used = new Set(work.flatMap((w) => w.data.services));
+const chips = [{ slug: '', name: 'All' }, ...services.filter((s) => used.has(s.slug)).map((s) => ({ slug: s.slug, name: s.name }))];
 ---
 <Base title="Work" description="Selected projects by ARCVANE across AI automation, web development, SEO and social media.">
   <section class="section container work-index">

@@ -20,9 +20,9 @@ const faqLd = {
 };
 ---
 <Base title={s.name} description={s.summary} jsonLd={[faqLd]}>
-  <section class="svc-hero container" data-liquid={index}>
+  <section class="svc-hero container" data-liquid={index % 4}>
     <div class="svc-hero__text">
-      <p class="label svc-hero__kicker">Service {String(index + 1).padStart(2, '0')} / 04</p>
+      <p class="label svc-hero__kicker">Service {String(index + 1).padStart(2, '0')} / {String(services.length).padStart(2, '0')}</p>
       <h1 class="svc-hero__title">{s.name}</h1>
       <p class="lede">{s.summary}</p>
       <a class="svc-hero__cta" href={withBase('/contact')} data-magnetic>Start a project</a>

@@ -12,6 +12,6 @@ challenge: Clinics lose enquiries out of hours and staff spend their day answeri
 solution: A studio concept for an AI assistant trained on a clinic's own information, connected to booking and WhatsApp, with a clear hand-off to a human.
 metrics: []
 featured: true
-order: 2
+order: 5
 placeholder: true
 ---

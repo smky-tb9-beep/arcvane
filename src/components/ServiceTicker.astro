@@ -1,0 +1,39 @@
+---
+import { services } from '../data/services';
+
+// DesignCube-style ticker: service names separated by lime sparkles, drifting left forever.
+// The track holds the list twice; sliding it by exactly half makes the loop seamless.
+const names = services.map((s) => s.name);
+---
+<div class="ticker" data-ticker>
+  <div class="ticker__track">
+    {[0, 1].map((copy) => (
+      <ul class="ticker__list" aria-label={copy === 0 ? 'Our services' : undefined} aria-hidden={copy === 1 ? 'true' : undefined}>
+        {names.map((n) => (
+          <li class="ticker__item">
+            <svg class="ticker__mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.6 4.4 3.6 7.4 8 8-4.4.6-7.4 3.6-8 8-.6-4.4-3.6-7.4-8-8 4.4-.6 7.4-3.6 8-8Z" /></svg>
+            <span>{n}</span>
+          </li>
+        ))}
+      </ul>
+    ))}
+  </div>
+</div>
+
+<style>
+  .ticker {
+    overflow: hidden;
+    padding-block: 10px;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  }
+  .ticker__track { display: flex; width: max-content; animation: ticker 48s linear infinite; }
+  .ticker:hover .ticker__track { animation-play-state: paused; }
+  .ticker__list { display: flex; list-style: none; margin: 0; padding: 0; }
+  .ticker__item { display: flex; align-items: center; gap: 20px; padding-right: 20px; white-space: nowrap; font-size: clamp(0.85rem, 1.05vw, 1rem); color: var(--c-mist); }
+  .ticker__mark { width: 14px; height: 14px; fill: var(--c-lime); flex: none; }
+  @keyframes ticker { to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker__track { animation: none; }
+  }
+</style>

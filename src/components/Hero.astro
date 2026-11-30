@@ -1,8 +1,11 @@
 ---
 import { withBase } from '../lib/url';
+import ServiceTicker from './ServiceTicker.astro';
 ---
 <section class="hero" data-hero data-section="hero">
   <div class="hero__stage">
+    <div class="hero__ticker"><ServiceTicker /></div>
+
     <h1 class="hero__word mega" aria-label="ARCVANE">
       <span class="hero__part" aria-hidden="true">ARC</span><span class="star" aria-hidden="true">*</span><span class="hero__part" aria-hidden="true">VANE</span>
     </h1>
@@ -34,6 +37,7 @@ import { withBase } from '../lib/url';
 <style>
   .hero { position: relative; height: 210vh; }
   .hero__stage { position: sticky; top: 0; height: 100svh; overflow: hidden; display: grid; place-items: center; }
+  .hero__ticker { position: absolute; z-index: 3; top: clamp(92px, 15vh, 170px); left: 0; right: 0; }
   .hero__word { position: absolute; top: 38%; left: 0; right: 0; translate: 0 -50%; text-align: center; font-size: 18.4vw; line-height: 0.8; z-index: 1; }
   .hero__word .star { color: var(--c-white); }
   .hero__poster { position: absolute; z-index: 2; width: min(56vw, 760px); left: 50%; top: 62%; translate: -50% -30%; pointer-events: none; }
@@ -49,6 +53,7 @@ import { withBase } from '../lib/url';
 
   @media (max-width: 760px) {
     .hero { height: 170vh; }
+    .hero__ticker { top: 80px; }
     .hero__word { top: 22%; }
     .hero__poster { width: 86vw; top: 42%; }
     .hero__foot { grid-template-columns: 1fr; gap: 16px; bottom: 0; padding-top: 72px; padding-bottom: 24px; background: linear-gradient(to bottom, transparent, var(--c-black) 38%); }

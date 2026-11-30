@@ -1,6 +1,8 @@
 import { z } from 'astro/zod';
 
-export const SERVICE_SLUGS = ['ai', 'web', 'seo', 'social'] as const;
+export const SERVICE_SLUGS = [
+  'ai', 'web', 'seo', 'social', 'video', 'uiux', 'branding', 'graphic', 'ecommerce', 'apps', 'content', 'consulting',
+] as const;
 export type ServiceSlug = (typeof SERVICE_SLUGS)[number];
 
 /** Portfolio project schema. `image` is Astro's image() helper in the collection, a stub in tests. */

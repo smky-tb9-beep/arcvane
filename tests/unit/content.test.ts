@@ -29,9 +29,9 @@ describe('work schema', () => {
 });
 
 describe('services data', () => {
-  it('has the four services in order with names from the spec', () => {
-    expect(services.map((s) => s.slug)).toEqual(['ai', 'web', 'seo', 'social']);
-    expect(services.map((s) => s.name)).toEqual(['AI & Automation', 'Web Development', 'SEO', 'Social Media Marketing']);
+  it('leads with the four core services, then the extended DesignCube-style range', () => {
+    expect(services.map((s) => s.slug)).toEqual(['ai', 'web', 'seo', 'social', 'video', 'uiux', 'branding', 'graphic', 'ecommerce', 'apps', 'content', 'consulting']);
+    expect(services.slice(0, 4).map((s) => s.name)).toEqual(['AI & Automation', 'Web Development', 'SEO', 'Social Media Marketing']);
   });
   it('never mentions prices', () => {
     const text = JSON.stringify(services);
