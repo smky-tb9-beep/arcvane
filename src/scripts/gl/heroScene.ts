@@ -43,7 +43,7 @@ export async function createHeroScene(canvas: HTMLCanvasElement, tier: Exclude<T
     rim.position.z = -0.03;
     device.add(rim);
 
-    const screen = createScreenTexture();
+    const screen = createScreenTexture(tier === 'high' ? 0.8 : 0.6);
     const screenGeo = new PlaneGeometry(W - 0.16, H - 0.16);
     const screenMat = new MeshBasicNodeMaterial({ map: screen.texture });
     const screenMesh = new Mesh(screenGeo, screenMat);
