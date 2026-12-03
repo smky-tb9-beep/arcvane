@@ -1,3 +1,4 @@
+import { themeColor } from './themeColor';
 import { services } from '../../data/services';
 
 /**
@@ -15,7 +16,7 @@ export const SLIDE = 3.4;
 /** Clock time of the poster frame (Web Development, fully built). The live screen starts here too. */
 export const POSTER_T = SLIDE + 2.8;
 
-const LIME = '#9cff33';
+const LIME = themeColor('--c-accent', '#9cff33');
 const WHITE = '#ffffff';
 const MIST = '#8a8a8a';
 const PANEL = '#0e0e0e';

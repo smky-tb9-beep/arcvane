@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('home renders with brand, tagline and black background, no console errors', async ({ page }) => {
+test('home renders with brand, tagline and light background, no console errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(e.message));
@@ -9,7 +9,7 @@ test('home renders with brand, tagline and black background, no console errors',
   expect(res?.status()).toBe(200);
   await expect(page.getByRole('heading', { level: 1, name: 'ARCVANE' })).toBeVisible();
   await expect(page.locator('main').getByText('Engineered for attention.')).toBeVisible();
-  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe('rgb(0, 0, 0)');
+  const bg = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  expect(bg).toBe('rgb(244, 242, 236)');
   expect(errors).toEqual([]);
 });

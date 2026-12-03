@@ -9,7 +9,7 @@ const shots = work.flatMap((w) => w.data.gallery.map((img, i) => ({ img, slug: w
 const cols: (typeof shots)[] = [[], [], []];
 shots.forEach((s, i) => cols[i % 3].push(s));
 ---
-<section class="section indetail" data-section="in-detail" aria-labelledby="indetail-title">
+<section class="section indetail" data-section="in-detail" data-tone="deep" aria-labelledby="indetail-title">
   <h2 id="indetail-title" class="mega-title container" aria-label="In detail">IN<span class="star" aria-hidden="true">*</span>DETAIL</h2>
   <div class="container indetail__wall">
     {cols.map((col, c) => (
@@ -50,10 +50,10 @@ shots.forEach((s, i) => cols[i % 3].push(s));
   .indetail__wall { margin-top: clamp(48px, 7vw, 100px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); align-items: start; }
   .indetail__col { display: flex; flex-direction: column; gap: var(--gutter); will-change: transform; }
   .indetail__col:nth-child(2) { margin-top: 12vw; }
-  .shot { position: relative; display: block; border-radius: 18px; overflow: hidden; background: var(--c-charcoal); }
+  .shot { position: relative; display: block; border-radius: 18px; overflow: hidden; background: var(--c-surface); }
   :global(.shot__img) { width: 100%; height: auto; transition: transform 0.8s var(--ease-out-expo), filter 0.5s; filter: grayscale(0.35) brightness(0.85); }
   .shot:hover :global(.shot__img) { transform: scale(1.04); filter: none; }
-  .shot__cap { position: absolute; left: 14px; bottom: 12px; padding: 6px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.7); color: var(--c-white); }
+  .shot__cap { position: absolute; left: 14px; bottom: 12px; padding: 6px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.7); color: var(--c-ink); }
   @media (max-width: 760px) {
     .indetail__wall { grid-template-columns: 1fr 1fr; }
     .indetail__col:nth-child(2) { margin-top: 0; }

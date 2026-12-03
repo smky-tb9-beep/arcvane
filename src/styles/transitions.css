@@ -7,8 +7,17 @@
 ::view-transition-old(root) { animation: av-old 0.7s cubic-bezier(0.7, 0, 0.3, 1) both; }
 ::view-transition-new(root) {
   animation: av-new 0.8s cubic-bezier(0.7, 0, 0.3, 1) both;
-  box-shadow: 0 -2px 0 0 var(--c-lime);
+  box-shadow: 0 -2px 0 0 var(--c-accent);
 }
+
+/* Theme switch (see Base.astro): the page-transition keyframes are switched off and the circular
+   reveal is driven from script, so only the whole page animates as one layer. */
+html.theme-vt * { view-transition-name: none !important; }
+html.theme-vt::view-transition-old(root),
+html.theme-vt::view-transition-new(root) { animation: none; box-shadow: none; mix-blend-mode: normal; }
+html.theme-vt::view-transition-old(root) { z-index: 1; transform-origin: center; }
+html.theme-vt::view-transition-new(root) { z-index: 2; }
+html.theme-vt::view-transition-group(root) { background: #000; }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }

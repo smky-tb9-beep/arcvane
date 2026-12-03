@@ -1,4 +1,4 @@
-h1, h2, h3, h4 { margin: 0; color: var(--c-white); font-family: var(--f-display); }
+h1, h2, h3, h4 { margin: 0; color: var(--c-ink); font-family: var(--f-display); }
 p { margin: 0; }
 
 .mega {
@@ -13,6 +13,6 @@ p { margin: 0; }
 
 .h2 { font-size: var(--fs-h2); font-weight: 800; line-height: 0.92; letter-spacing: -0.035em; text-transform: uppercase; }
 .h3 { font-size: var(--fs-h3); font-weight: 400; line-height: 1.15; letter-spacing: -0.01em; }
-.num { font-size: var(--fs-num); font-weight: 700; line-height: 1; letter-spacing: -0.03em; color: var(--c-lime); }
-.label { font-family: var(--f-mono); font-size: var(--fs-small); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-mist); }
-.lede { font-size: clamp(1.05rem, 1.3vw, 1.3rem); line-height: 1.45; color: var(--c-mist); max-width: 34ch; }
+.num { font-size: var(--fs-num); font-weight: 700; line-height: 1; letter-spacing: -0.03em; color: var(--c-accent-ink); }
+.label { font-family: var(--f-mono); font-size: var(--fs-small); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text); }
+.lede { font-size: clamp(1.05rem, 1.3vw, 1.3rem); line-height: 1.45; color: var(--c-text); max-width: 34ch; }

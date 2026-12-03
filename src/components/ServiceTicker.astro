@@ -30,8 +30,8 @@ const names = services.map((s) => s.name);
   .ticker__track { display: flex; width: max-content; animation: ticker 48s linear infinite; }
   .ticker:hover .ticker__track { animation-play-state: paused; }
   .ticker__list { display: flex; list-style: none; margin: 0; padding: 0; }
-  .ticker__item { display: flex; align-items: center; gap: 20px; padding-right: 20px; white-space: nowrap; font-size: clamp(0.85rem, 1.05vw, 1rem); color: var(--c-mist); }
-  .ticker__mark { width: 14px; height: 14px; fill: var(--c-lime); flex: none; }
+  .ticker__item { display: flex; align-items: center; gap: 20px; padding-right: 20px; white-space: nowrap; font-size: clamp(0.85rem, 1.05vw, 1rem); color: var(--c-text); }
+  .ticker__mark { width: 14px; height: 14px; fill: var(--c-accent-ink); flex: none; }
   @keyframes ticker { to { transform: translateX(-50%); } }
   @media (prefers-reduced-motion: reduce) {
     .ticker__track { animation: none; }

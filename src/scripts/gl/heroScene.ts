@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { createRenderer } from './renderer';
 import { createScreenTexture } from './screenTexture';
 import type { Tier } from './quality';
+import { themeColor } from './themeColor';
 
 export type HeroScene = {
   /** 0 = slab resting low and tilted back, 1 = upright and centred over the wordmark. */
@@ -38,7 +39,7 @@ export async function createHeroScene(canvas: HTMLCanvasElement, tier: Exclude<T
 
     // Lime rim: a slightly larger lime shell behind the body reads as an edge light.
     const rimGeo = new RoundedBoxGeometry(W + 0.035, H + 0.035, D * 0.6, seg, 0.1);
-    const rimMat = new MeshBasicNodeMaterial({ color: new Color('#9cff33') });
+    const rimMat = new MeshBasicNodeMaterial({ color: new Color(themeColor('--c-accent', '#9cff33')) });
     const rim = new Mesh(rimGeo, rimMat);
     rim.position.z = -0.03;
     device.add(rim);
@@ -54,7 +55,7 @@ export async function createHeroScene(canvas: HTMLCanvasElement, tier: Exclude<T
     const key = new DirectionalLight(0xffffff, 2.2);
     key.position.set(3, 4, 5);
     scene.add(key);
-    const lime = new PointLight(0x9cff33, 30, 12);
+    const lime = new PointLight(new Color(themeColor('--c-accent', '#9cff33')), 30, 12);
     lime.position.set(-3, -2.5, 2);
     scene.add(lime);
 

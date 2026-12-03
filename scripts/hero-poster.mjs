@@ -1,5 +1,7 @@
 // Renders the hero device poster (public/og/hero-poster.jpg) from the same drawing code as the live
 // 3D screen (src/scripts/gl/screenDraw.ts), so the poster and the animation always match.
+// Transparent background so the poster sits on any page colour. Writes a PNG; convert to WebP with:
+//   python3 -c "from PIL import Image; Image.open('public/og/hero-poster.png').save('public/og/hero-poster.webp', quality=86, method=6)"
 // Usage: node scripts/hero-poster.mjs            -> writes the poster
 //        node scripts/hero-poster.mjs <dir>      -> also writes one frame per service into <dir> for review
 import { build } from 'vite';
@@ -23,7 +25,7 @@ const html = `<html><head><style>
 @font-face{font-family:'Inter Variable';src:url(data:font/woff2;base64,${inter}) format('woff2');font-weight:100 900}
 @font-face{font-family:'JetBrains Mono';src:url(data:font/woff2;base64,${mono}) format('woff2')}
 *{margin:0;box-sizing:border-box}
-body{width:820px;height:530px;background:#000;display:grid;place-items:center;overflow:hidden}
+body{width:820px;height:530px;background:transparent;display:grid;place-items:center;overflow:hidden}
 .device{width:760px;height:482px;border-radius:16px;padding:9px;background:#0c0c0c;
   box-shadow:0 0 0 3px #9cff33,0 0 40px rgba(156,255,51,.25),inset 0 1px 0 rgba(255,255,255,.08)}
 canvas{width:100%;height:100%;display:block;border-radius:8px}
@@ -42,8 +44,8 @@ const render = (t) => page.evaluate((t) => {
 }, t);
 
 await render(await page.evaluate(() => globalThis.ScreenDraw.POSTER_T));
-await page.screenshot({ path: 'public/og/hero-poster.jpg', type: 'jpeg', quality: 84 });
-console.log('wrote public/og/hero-poster.jpg');
+await page.screenshot({ path: 'public/og/hero-poster.png', omitBackground: true });
+console.log('wrote public/og/hero-poster.png');
 
 const reviewDir = process.argv[2];
 if (reviewDir) {

@@ -4,6 +4,7 @@ import { initLenis, destroyLenis } from './lenis';
 import { initReveals } from './reveals';
 import { initCursor } from './cursor';
 import { initMenu } from './menu';
+import { initAmbient } from './ambient';
 
 // The preloader plays once per session: strip it from incoming pages before they are swapped in.
 document.addEventListener('astro:before-swap', (e) => {
@@ -22,11 +23,13 @@ onPage(() => {
   const offReveals = initReveals();
   const offCursor = initCursor();
   const offMenu = initMenu(lenis);
+  const offAmbient = initAmbient();
   requestAnimationFrame(() => ScrollTrigger.refresh());
   return () => {
     offReveals();
     offCursor();
     offMenu();
+    offAmbient();
     ScrollTrigger.getAll().forEach((t) => t.kill());
     destroyLenis();
   };

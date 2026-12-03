@@ -1,7 +1,8 @@
-import { Scene, PerspectiveCamera, Mesh, IcosahedronGeometry, BufferAttribute, DirectionalLight, AmbientLight, PointLight, MathUtils, Vector3 } from 'three/webgpu';
+import { Scene, PerspectiveCamera, Mesh, IcosahedronGeometry, BufferAttribute, DirectionalLight, AmbientLight, PointLight, MathUtils, Vector3, Color } from 'three/webgpu';
 import { createRenderer } from './renderer';
 import { createLiquidMaterial } from './liquidMaterial';
 import type { Tier } from './quality';
+import { themeColor } from './themeColor';
 
 export type LiquidScene = {
   /** 0 AI (neural knot) · 1 Web (rounded slab) · 2 SEO (rising spire) · 3 Social (signal pulse); fractional values blend. */
@@ -63,7 +64,7 @@ export async function createLiquidScene(canvas: HTMLCanvasElement, tier: Exclude
     const key = new DirectionalLight(0xffffff, 2.5);
     key.position.set(3, 4, 5);
     scene.add(key);
-    const lime = new PointLight(0x9cff33, 40, 14);
+    const lime = new PointLight(new Color(themeColor('--c-accent', '#9cff33')), 40, 14);
     lime.position.set(-3, -2, 3);
     scene.add(lime);
 

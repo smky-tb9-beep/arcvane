@@ -3,8 +3,8 @@
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 40px var(--gutter); }
 .split__title { position: sticky; top: 96px; align-self: start; font-size: clamp(2.2rem, 4.4vw, 5rem); overflow-wrap: anywhere; }
 .split__body { display: flex; flex-direction: column; }
-.mega-title { font-size: clamp(3rem, 13vw, 15rem); font-weight: 800; line-height: 0.82; letter-spacing: -0.045em; text-transform: uppercase; color: var(--c-white); white-space: nowrap; }
-.mega-title .star { color: var(--c-lime); }
+.mega-title { font-size: clamp(3rem, 13vw, 15rem); font-weight: 800; line-height: 0.82; letter-spacing: -0.045em; text-transform: uppercase; color: var(--c-ink); white-space: nowrap; }
+.mega-title .star { color: var(--c-accent-ink); display: inline-block; }
 
 @media (max-width: 860px) {
   .split { grid-template-columns: 1fr; }

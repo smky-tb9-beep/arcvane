@@ -20,3 +20,7 @@ Static Astro site with three.js/WebGPU scenes and GSAP motion.
 ## Adding a project
 
 Add a Markdown file to `src/content/work/` with images in `src/assets/work/<slug>/`.
+
+## Colour themes
+
+All colours are CSS variables in `src/styles/tokens.css`: the light theme (warm paper) is `:root`, the dark theme (soft graphite) is `:root[data-theme='dark']`. The sun/moon button in the nav switches between them; a first visit follows the visitor's system setting and the choice is saved in `localStorage` (`av-theme`). Components only use the semantic tokens (`--c-bg`, `--c-ink`, `--c-text`, `--c-accent`, `--c-accent-ink`, …), so a rebrand means editing that one file, then re-running `node scripts/brand-assets.mjs` and `node scripts/hero-poster.mjs` for the image assets.

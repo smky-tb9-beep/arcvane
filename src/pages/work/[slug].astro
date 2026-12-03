@@ -78,16 +78,16 @@ const ld = workJsonLd(ctx, { title: d.title, client: d.client, year: d.year, slu
 
 <style>
   .cs__head { padding-top: 160px; }
-  .cs__kicker { color: var(--c-lime); }
+  .cs__kicker { color: var(--c-accent-ink); }
   .cs__title { margin-top: 20px; white-space: normal; font-size: clamp(3rem, 11vw, 13rem); }
   .cs__intro { margin-top: clamp(32px, 4vw, 64px); display: grid; grid-template-columns: 1.2fr 1fr auto; gap: 32px var(--gutter); align-items: start; }
   .cs__facts { margin: 0; display: grid; gap: 14px; }
-  .cs__facts dd { margin: 4px 0 0; color: var(--c-white); }
-  .cs__live { padding: 14px 28px; border-radius: 999px; background: var(--c-lime); color: var(--c-black); font-weight: 600; white-space: nowrap; }
-  .cs__notice { margin-top: 24px; padding: 10px 14px; border: 1px dashed var(--c-lime); border-radius: 12px; display: inline-block; }
+  .cs__facts dd { margin: 4px 0 0; color: var(--c-ink); }
+  .cs__live { padding: 14px 28px; border-radius: 999px; background: var(--c-accent); color: var(--c-on-accent); font-weight: 600; white-space: nowrap; }
+  .cs__notice { margin-top: 24px; padding: 10px 14px; border: 1px dashed var(--c-accent); border-radius: 12px; display: inline-block; }
   .cs__cover { margin-top: clamp(48px, 6vw, 96px); margin-bottom: 0; }
   :global(.cs__img) { width: 100%; height: auto; border-radius: 18px; }
-  .cs__text { font-size: clamp(1.15rem, 1.7vw, 1.6rem); line-height: 1.45; color: var(--c-white); max-width: 46ch; }
+  .cs__text { font-size: clamp(1.15rem, 1.7vw, 1.6rem); line-height: 1.45; color: var(--c-ink); max-width: 46ch; }
   .cs__tight { padding-top: 0; }
   .cs__metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); }
   .cs__mlabel { margin-top: 8px; font-size: 1.1rem; }
@@ -95,8 +95,8 @@ const ld = workJsonLd(ctx, { title: d.title, client: d.client, year: d.year, slu
   .cs__shot { margin: 0; }
   .cs__shot:first-child { grid-column: 1 / -1; }
   .next { display: block; margin-top: clamp(96px, 12vw, 180px); padding: clamp(48px, 6vw, 96px) var(--gutter); border-block: 1px solid var(--c-line); transition: background 0.4s; }
-  .next:hover { background: var(--c-lime); }
-  .next:hover .next__title, .next:hover .next__label { color: var(--c-black); }
+  .next:hover { background: var(--c-accent); }
+  .next:hover .next__title, .next:hover .next__label { color: var(--c-on-accent); }
   .next__title { display: block; margin-top: 12px; white-space: normal; font-size: clamp(2.5rem, 9vw, 11rem); }
   @media (max-width: 860px) {
     .cs__intro { grid-template-columns: 1fr; }

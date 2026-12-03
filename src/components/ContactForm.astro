@@ -183,7 +183,7 @@ const timelines = [
 <style>
   .form { display: flex; flex-direction: column; gap: 28px; }
   .form__progress { height: 2px; background: var(--c-line); }
-  .form__progress span { display: block; height: 100%; background: var(--c-lime); transform-origin: 0 50%; transform: scaleX(1); }
+  .form__progress span { display: block; height: 100%; background: var(--c-accent); transform-origin: 0 50%; transform: scaleX(1); }
   .form__step-label, .form__progress { display: none; }
   /* With JS, render the first step's final layout from the first paint (no shift when the script runs). */
   :global(.js) .form__step-label, :global(.js) .form__progress { display: block; }
@@ -193,29 +193,29 @@ const timelines = [
   :global(.js) [data-enquiry-root]:not(.is-stepped) [data-submit] { display: none; }
   .step { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
   .step[hidden] { display: none; }
-  .step__title { color: var(--c-white); padding: 0; margin-bottom: 22px; outline: none; }
+  .step__title { color: var(--c-ink); padding: 0; margin-bottom: 22px; outline: none; }
   .chips { display: flex; flex-wrap: wrap; gap: 10px; }
   .chip { position: relative; cursor: pointer; }
   .chip input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
-  .chip span { display: block; padding: 12px 20px; border-radius: 999px; border: 1px solid var(--c-line); color: var(--c-mist); transition: all 0.25s; }
-  .chip input:checked + span { background: var(--c-lime); border-color: var(--c-lime); color: var(--c-black); }
-  .chip input:focus-visible + span { outline: 2px solid var(--c-lime); outline-offset: 3px; }
+  .chip span { display: block; padding: 12px 20px; border-radius: 999px; border: 1px solid var(--c-line); color: var(--c-text); transition: all 0.25s; }
+  .chip input:checked + span { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
+  .chip input:focus-visible + span { outline: 2px solid var(--c-accent); outline-offset: 3px; }
   .fields { display: grid; gap: 14px; }
   .field { display: flex; flex-direction: column; gap: 8px; }
-  .field__label { font-size: var(--fs-small); color: var(--c-mist); }
-  .field input, .field textarea { width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--c-line); background: #0c0c0c; color: var(--c-white); font: inherit; }
-  .field input:focus, .field textarea:focus { outline: none; border-color: var(--c-lime); }
-  [aria-invalid='true'] { border-color: #ff6b6b !important; }
-  .err { color: #ff8a8a; font-size: var(--fs-small); margin: -6px 0 0; }
+  .field__label { font-size: var(--fs-small); color: var(--c-text); }
+  .field input, .field textarea { width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--c-line); background: var(--c-field); color: var(--c-ink); font: inherit; }
+  .field input:focus, .field textarea:focus { outline: none; border-color: var(--c-accent); }
+  [aria-invalid='true'] { border-color: var(--c-danger) !important; }
+  .err { color: var(--c-danger); font-size: var(--fs-small); margin: -6px 0 0; }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-  .form__alert { padding: 16px 18px; border-radius: 14px; border: 1px solid #ff6b6b; color: var(--c-white); }
-  .form__alert a { color: var(--c-lime); }
+  .form__alert { padding: 16px 18px; border-radius: 14px; border: 1px solid var(--c-danger); color: var(--c-ink); }
+  .form__alert a { color: var(--c-accent-ink); }
   .form__alert[hidden] { display: none; }
   .form__nav { display: flex; gap: 12px; flex-wrap: wrap; }
   .form__nav [hidden] { display: none; }
-  .btn { padding: 14px 30px; border-radius: 999px; background: var(--c-white); color: var(--c-black); font-weight: 500; }
-  .btn--ghost { background: transparent; color: var(--c-white); border: 1px solid var(--c-line); }
-  .btn--lime { background: var(--c-lime); }
+  .btn { padding: 14px 30px; border-radius: 999px; background: var(--c-ink); color: var(--c-bg); font-weight: 500; }
+  .btn--ghost { background: transparent; color: var(--c-ink); border: 1px solid var(--c-line); }
+  .btn--lime { background: var(--c-accent); color: var(--c-on-accent); }
   .btn:disabled { opacity: 0.6; cursor: progress; }
   .done[hidden] { display: none; }
   .done { outline: none; display: flex; flex-direction: column; gap: 20px; }

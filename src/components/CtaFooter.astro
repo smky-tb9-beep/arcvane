@@ -2,7 +2,7 @@
 import { withBase } from '../lib/url';
 import { EMAIL } from '../lib/seo';
 ---
-<section class="section cta" data-section="cta" aria-labelledby="cta-title">
+<section class="section cta" data-section="cta" data-tone="ink" aria-labelledby="cta-title">
   <div class="container cta__inner">
     <p class="label cta__kicker">*Have a project in mind?</p>
     <h2 id="cta-title" class="mega-title" aria-label="Let's talk">LET'S<span class="star" aria-hidden="true">*</span>TALK</h2>
@@ -16,9 +16,9 @@ import { EMAIL } from '../lib/seo';
 
 <style>
   .cta__inner { display: flex; flex-direction: column; gap: 28px; }
-  .cta__kicker { color: var(--c-lime); }
+  .cta__kicker { color: var(--c-accent-ink); }
   .cta__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; }
-  .cta__btn { padding: 18px 40px; border-radius: 999px; background: var(--c-lime); color: var(--c-black); font-weight: 600; font-size: 1.2rem; }
-  .cta__mail { color: var(--c-white); border-bottom: 1px solid var(--c-line); padding-bottom: 4px; }
-  .cta__mail:hover { color: var(--c-lime); border-color: var(--c-lime); }
+  .cta__btn { padding: 18px 40px; border-radius: 999px; background: var(--c-accent); color: var(--c-on-accent); font-weight: 600; font-size: 1.2rem; }
+  .cta__mail { color: var(--c-ink); border-bottom: 1px solid var(--c-line); padding-bottom: 4px; }
+  .cta__mail:hover { color: var(--c-accent-ink); border-color: var(--c-accent); }
 </style>

@@ -93,21 +93,21 @@ const chips = [{ slug: '', name: 'All' }, ...services.filter((s) => used.has(s.s
 <style>
   .work-index { padding-top: 160px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: clamp(32px, 4vw, 56px); }
-  .chip { padding: 9px 18px; border-radius: 999px; border: 1px solid var(--c-line); color: var(--c-mist); transition: border-color 0.3s, color 0.3s; }
-  .chip:hover { color: var(--c-white); }
-  .chip.is-active { border-color: var(--c-lime); color: var(--c-white); }
+  .chip { padding: 9px 18px; border-radius: 999px; border: 1px solid var(--c-line); color: var(--c-text); transition: border-color 0.3s, color 0.3s; }
+  .chip:hover { color: var(--c-ink); }
+  .chip.is-active { border-color: var(--c-accent); color: var(--c-ink); }
   .work-index__count { margin-top: 16px; }
   .grid { list-style: none; margin: clamp(32px, 4vw, 56px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 4vw, 64px) var(--gutter); }
   .card[hidden] { display: none; }
   .card:nth-child(even) { margin-top: clamp(0px, 8vw, 140px); }
   .card__link { display: flex; flex-direction: column; gap: 16px; }
-  .card__media { position: relative; display: block; overflow: hidden; border-radius: 18px; background: var(--c-charcoal); aspect-ratio: 16 / 10; }
+  .card__media { position: relative; display: block; overflow: hidden; border-radius: 18px; background: var(--c-surface); aspect-ratio: 16 / 10; }
   :global(.card__img) { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform 0.9s var(--ease-out-expo); }
   .card__link:hover :global(.card__img) { transform: scale(1.04); }
-  .card__badge { position: absolute; top: 14px; right: 14px; padding: 6px 10px; border-radius: 999px; background: var(--c-black); color: var(--c-lime); }
+  .card__badge { position: absolute; top: 14px; right: 14px; padding: 6px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.78); color: var(--c-lime); }
   .card__meta { display: flex; flex-direction: column; gap: 6px; }
-  .card__title { color: var(--c-white); }
-  .card__link:hover .card__title { color: var(--c-lime); }
+  .card__title { color: var(--c-ink); }
+  .card__link:hover .card__title { color: var(--c-accent-ink); }
   @media (max-width: 760px) {
     .grid { grid-template-columns: 1fr; }
     .card:nth-child(even) { margin-top: 0; }
