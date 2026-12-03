@@ -10,6 +10,14 @@
   box-shadow: 0 -2px 0 0 var(--c-accent);
 }
 
+/* Card -> case study (morph.ts): the clicked image flies to its new place while the pages cross-fade. */
+@keyframes av-morph-out { to { opacity: 0; transform: scale(0.985); } }
+@keyframes av-morph-in { from { opacity: 0; } }
+html.vt-morph::view-transition-old(root) { animation: av-morph-out 0.55s cubic-bezier(0.4, 0, 0.2, 1) both; }
+html.vt-morph::view-transition-new(root) { animation: av-morph-in 0.6s 0.3s cubic-bezier(0.4, 0, 0.2, 1) both; box-shadow: none; }
+::view-transition-group(work-cover) { z-index: 50; animation-duration: 0.95s; animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1); }
+::view-transition-old(work-cover), ::view-transition-new(work-cover) { height: 100%; object-fit: cover; animation-duration: 0.95s; }
+
 /* Theme switch (see Base.astro): the page-transition keyframes are switched off and the circular
    reveal is driven from script, so only the whole page animates as one layer. */
 html.theme-vt * { view-transition-name: none !important; }
@@ -21,4 +29,5 @@ html.theme-vt::view-transition-group(root) { background: #000; }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  ::view-transition-group(work-cover), ::view-transition-old(work-cover), ::view-transition-new(work-cover) { animation: none; }
 }
