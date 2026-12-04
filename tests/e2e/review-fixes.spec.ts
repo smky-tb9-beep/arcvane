@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { navTo } from './nav';
 
 // Final review — Important #2: WebGL contexts must be released when a 3D page is left.
 test('leaving Home releases the hero WebGL context', async ({ page, isMobile }) => {
@@ -13,7 +14,7 @@ test('leaving Home releases the hero WebGL context', async ({ page, isMobile }) 
     const c = document.querySelector<HTMLCanvasElement>('.hero canvas')!;
     (window as any).__gl = c.getContext('webgl2');
   });
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Work' }).click();
+  await navTo(page, 'Work');
   await expect(page).toHaveURL(/\/work\/?$/);
   await expect.poll(() => page.evaluate(() => (window as any).__gl?.isContextLost()), { timeout: 5_000 }).toBe(true);
 });
@@ -32,7 +33,7 @@ test('with JavaScript disabled the home page content is visible', async ({ brows
 test('clicking Home from another first page shows no preloader', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop nav');
   await page.goto('/work');
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click();
+  await navTo(page, 'Home');
   await expect(page).toHaveURL(/\/$/);
   // Checked once, immediately: a retrying assertion would wait for the preloader to finish on its own.
   expect(await page.locator('.preloader').count()).toBe(0);

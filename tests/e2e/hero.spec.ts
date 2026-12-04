@@ -1,4 +1,5 @@
 import { test, expect, chromium } from '@playwright/test';
+import { navTo } from './nav';
 
 const consoleErrors = (page: import('@playwright/test').Page) => {
   const errs: string[] = [];
@@ -43,7 +44,7 @@ test('without WebGL or WebGPU the page is complete and error-free', async ({ isM
   await page.waitForLoadState('networkidle');
   await expect(page.locator('.hero__poster')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'ARCVANE' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Work' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible();
   expect(errs).toEqual([]);
   await browser.close();
 });
@@ -56,11 +57,10 @@ test('navigating Home and Work 20 times does not exhaust WebGL contexts', async 
   page.on('console', (m) => warnings.push(m.text()));
   await page.goto('/');
   await expect(page.locator('.hero canvas[data-backend]')).toHaveCount(1, { timeout: 15_000 });
-  const nav = page.getByRole('navigation', { name: 'Main' });
   for (let i = 0; i < 10; i++) {
-    await nav.getByRole('link', { name: 'Work' }).click();
+    await navTo(page, 'Work');
     await expect(page).toHaveURL(/\/work\/?$/);
-    await nav.getByRole('link', { name: 'Home' }).click();
+    await navTo(page, 'Home');
     await expect(page.locator('.hero canvas[data-backend]')).toHaveCount(1, { timeout: 15_000 });
   }
   expect(warnings.filter((w) => /too many active webgl contexts/i.test(w))).toEqual([]);
@@ -80,10 +80,9 @@ test('returning to Home via the nav never shows a blocking preloader', async ({ 
   test.skip(isMobile, 'desktop nav');
   await page.goto('/');
   await expect(page.locator('.preloader')).toHaveCount(0, { timeout: 6_000 });
-  const nav = page.getByRole('navigation', { name: 'Main' });
-  await nav.getByRole('link', { name: 'Work' }).click();
+  await navTo(page, 'Work');
   await expect(page).toHaveURL(/\/work\/?$/);
-  await nav.getByRole('link', { name: 'Home' }).click();
+  await navTo(page, 'Home');
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator('.preloader')).toHaveCount(0);
 });

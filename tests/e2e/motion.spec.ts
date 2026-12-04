@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { navTo, openMenu } from './nav';
 
 test('nav link navigates client-side without a full reload', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop nav');
   await page.goto('/');
   await page.evaluate(() => { (window as any).__marker = 42; });
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Work' }).click();
+  await navTo(page, 'Work');
   await expect(page).toHaveURL(/\/work\/?$/);
   expect(await page.evaluate(() => (window as any).__marker)).toBe(42);
 });
@@ -12,6 +13,7 @@ test('nav link navigates client-side without a full reload', async ({ page, isMo
 test('active nav item is marked as current page', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop nav');
   await page.goto('/work');
+  await openMenu(page);
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Work' })).toHaveAttribute('aria-current', 'page');
 });
 

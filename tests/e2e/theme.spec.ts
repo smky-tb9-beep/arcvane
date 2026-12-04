@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { navTo } from './nav';
 
 const bg = (page: import('@playwright/test').Page) => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
 const LIGHT = 'rgb(244, 242, 236)';
@@ -25,7 +26,7 @@ test('toggle switches theme and the choice survives navigation and reload', asyn
   await page.waitForTimeout(500);
   expect(await bg(page)).toBe(DARK);
 
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Work' }).click();
+  await navTo(page, 'Work');
   await expect(page).toHaveURL(/\/work/);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 

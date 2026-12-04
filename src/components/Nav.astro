@@ -7,76 +7,138 @@ const links = [
   { href: '/work', label: 'Work' },
   { href: '/services/web', label: 'Services', match: '/services' },
   { href: '/studio', label: 'Studio' },
+  { href: '/contact', label: 'Contact' },
 ];
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const here = Astro.url.pathname.slice(base.length).replace(/\/$/, '') || '/';
 const isActive = (l: (typeof links)[number]) =>
   l.href === '/' ? here === '/' : here.startsWith(l.match ?? l.href);
+const current = links.find(isActive)?.label ?? 'Menu';
 ---
 <header class="nav">
-  <a class="nav__logo" href={withBase('/')} aria-label="ARCVANE home"><Logo variant="mark" /></a>
-
-  <nav class="nav__pill" aria-label="Main">
-    {links.map((l) => (
-      <a href={withBase(l.href)} class:list={['nav__link', { 'is-active': isActive(l) }]} aria-current={isActive(l) ? 'page' : undefined}>{l.label}</a>
-    ))}
-    <a href={withBase('/contact')} class="nav__cta" data-magnetic>Start a project</a>
-  </nav>
-
-  <div class="nav__end">
-  <button class="nav__theme" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme">
-    <svg class="nav__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" /></svg>
-    <svg class="nav__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
-  </button>
-  <button class="nav__toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-menu" aria-label="Open menu">
-    <span></span><span></span>
-  </button>
+  <!-- One pill holds the whole header: logo, where you are, theme, Start a project and Menu. Opening it stretches the pill into the menu. -->
+  <div class="morph" data-morph>
+    <div class="morph__bar">
+      <a class="morph__logo" href={withBase('/')} aria-label="ARCVANE home"><Logo variant="mark" /></a>
+      <span class="morph__here"><span class="morph__dot" aria-hidden="true"></span>{current}</span>
+      <span class="morph__gap"></span>
+      <button class="nav__theme morph__theme" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme">
+        <svg class="nav__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" /></svg>
+        <svg class="nav__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
+      </button>
+      <a href={withBase('/contact')} class="morph__start">Start a project</a>
+      <button class="morph__toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-menu" aria-label="Open menu">
+        <span class="morph__word" aria-hidden="true"><span>Menu</span><span>Close</span></span>
+        <span class="morph__icon" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
+    <div id="site-menu" class="morph__panel" data-menu role="dialog" aria-modal="true" aria-label="Menu" hidden>
+      <nav aria-label="Main">
+        <ul class="morph__links">
+          {links.map((l, i) => (
+            <li data-menu-item>
+              <a href={withBase(l.href)} class:list={['morph__link', { 'is-active': isActive(l) }]} aria-current={isActive(l) ? 'page' : undefined}>
+                <span class="morph__num" aria-hidden="true">0{i + 1}</span>{l.label}<span class="morph__arrow" aria-hidden="true">↗</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <a href={withBase('/contact')} class="morph__cta" data-menu-item>Start a project <span aria-hidden="true">↗</span></a>
+      <p class="morph__foot label" data-menu-item><span>Engineered for attention.</span><span>© {new Date().getFullYear()}</span></p>
+    </div>
   </div>
 
-  <div id="site-menu" class="menu" data-menu role="dialog" aria-modal="true" aria-label="Menu" hidden>
-    <nav class="menu__links" aria-label="Menu links">
-      {[...links, { href: '/contact', label: 'Start a project' }].map((l, i) => (
-        <a href={withBase(l.href)} class="menu__link"><span class="menu__num">0{i + 1}</span>{l.label}</a>
-      ))}
-    </nav>
-    <p class="label menu__foot">Engineered for attention.</p>
-  </div>
+  <div class="nav__scrim" data-menu-scrim aria-hidden="true"></div>
 </header>
 
 <style>
   .nav { position: fixed; inset: 0 0 auto 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 20px var(--gutter); pointer-events: none; }
   .nav > * { pointer-events: auto; }
-  .nav__logo { font-size: 18px; }
-  .nav__pill { position: absolute; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: var(--c-glass); box-shadow: 0 0 0 1px var(--c-line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-  .nav__link { padding: 7px 16px; border-radius: 999px; border: 1px solid transparent; color: var(--c-text); font-weight: 400; font-size: 17px; transition: color 0.3s, border-color 0.3s; }
-  .nav__link:hover { color: var(--c-ink); }
-  .nav__link.is-active { color: var(--c-ink); border-color: var(--c-accent); }
-  .nav__cta { margin-left: 6px; padding: 7px 18px; border-radius: 999px; background: var(--c-ink); color: var(--c-bg); font-weight: 500; font-size: 17px; }
-  .nav__end { display: flex; align-items: center; gap: 10px; }
-  .nav__theme { display: none; width: 44px; height: 44px; border-radius: 999px; place-items: center; background: var(--c-glass); box-shadow: 0 0 0 1px var(--c-line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: var(--c-ink); transition: box-shadow 0.3s; }
+
+  /* ---------- The morphing pill ---------- */
+  .morph {
+    position: absolute; left: 50%; top: 18px; translate: -50% 0; z-index: 2;
+    padding: 4px; border-radius: 26px; overflow: hidden;
+    background: var(--c-glass); box-shadow: 0 0 0 1px var(--c-line);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    transition: background-color 0.4s, box-shadow 0.4s;
+  }
+  :global(html.menu-open) .morph {
+    z-index: 4;
+    background: var(--c-panel);
+    box-shadow: 0 0 0 1px var(--c-line), 0 40px 90px -30px rgba(0, 0, 0, 0.45);
+  }
+  .morph__bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 40px; }
+  .morph__logo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; font-size: 18px; color: var(--c-ink); transition: background-color 0.3s; }
+  .morph__logo:hover { background: color-mix(in srgb, var(--c-ink) 7%, transparent); }
+  .morph__here { display: inline-flex; align-items: center; gap: 9px; padding: 0 10px 0 14px; font-size: 15px; color: var(--c-ink); white-space: nowrap; border-left: 1px solid var(--c-line); height: 22px; }
+  .morph__gap { flex: 1 1 12px; min-width: 12px; }
+  .morph__start { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--c-accent); color: var(--c-on-accent); font-size: 15px; font-weight: 600; white-space: nowrap; transition: transform 0.4s var(--ease-out-expo); }
+  .morph__start:hover { transform: translateY(-1px); }
+  /* the open menu has its own big Start a project button */
+  :global(html.menu-open) .morph__start { opacity: 0; pointer-events: none; }
+  .morph__start { transition: transform 0.4s var(--ease-out-expo), opacity 0.3s; }
+  .morph__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-accent) 25%, transparent); }
+  .morph__toggle {
+    display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px 0 16px; border-radius: 999px;
+    background: var(--c-ink); color: var(--c-bg); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
+  }
+  /* "Menu" rolls up to "Close" */
+  .morph__word { display: grid; height: 1.2em; overflow: hidden; line-height: 1.2; }
+  .morph__word span { grid-area: 1 / 1; transition: transform 0.5s var(--ease-out-expo); }
+  .morph__word span:last-child { transform: translateY(110%); }
+  .morph__toggle[aria-expanded='true'] .morph__word span:first-child { transform: translateY(-110%); }
+  .morph__toggle[aria-expanded='true'] .morph__word span:last-child { transform: none; }
+  .morph__icon { position: relative; width: 14px; height: 10px; }
+  .morph__icon i { position: absolute; left: 0; right: 0; height: 1.6px; border-radius: 2px; background: currentColor; transition: transform 0.5s var(--ease-out-expo), top 0.5s var(--ease-out-expo); }
+  .morph__icon i:first-child { top: 1px; }
+  .morph__icon i:last-child { top: 7px; }
+  .morph__toggle[aria-expanded='true'] .morph__icon i:first-child { top: 4px; transform: rotate(45deg); }
+  .morph__toggle[aria-expanded='true'] .morph__icon i:last-child { top: 4px; transform: rotate(-45deg); }
+
+  .morph__panel { padding: 14px 6px 6px; }
+  .morph__panel[hidden] { display: none; }
+  .morph__links { list-style: none; margin: 0; padding: 0; }
+  .morph__link {
+    display: flex; align-items: baseline; gap: 14px; padding: 8px 12px; border-radius: 16px;
+    font-size: clamp(1.9rem, 3.2vw, 2.6rem); font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; color: var(--c-ink);
+    transition: background-color 0.3s, padding 0.5s var(--ease-out-expo);
+  }
+  .morph__link:hover, .morph__link:focus-visible { background: color-mix(in srgb, var(--c-ink) 6%, transparent); padding-left: 20px; }
+  .morph__num { position: relative; font-family: var(--f-mono); font-size: 0.72rem; font-weight: 400; letter-spacing: 0; color: var(--c-accent-ink); min-width: 2.4em; }
+  .morph__arrow { margin-left: auto; font-size: 0.5em; color: var(--c-accent-ink); opacity: 0; transform: translate(-6px, 4px); transition: opacity 0.3s, transform 0.5s var(--ease-out-expo); }
+  .morph__link:hover .morph__arrow, .morph__link:focus-visible .morph__arrow { opacity: 1; transform: none; }
+  .morph__link.is-active .morph__num::after { content: ''; position: absolute; left: 2.1em; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--c-accent-ink); }
+  .morph__cta {
+    display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding: 16px 18px; border-radius: 18px;
+    background: var(--c-accent); color: var(--c-on-accent); font-weight: 600; font-size: 17px;
+    transition: transform 0.4s var(--ease-out-expo);
+  }
+  .morph__cta:hover { transform: translateY(-2px); }
+  .morph__foot { display: flex; justify-content: space-between; margin: 14px 10px 6px; font-size: 0.66rem; }
+
+  .nav > .nav__scrim {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0;
+    background: color-mix(in srgb, #000 22%, transparent); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    transition: opacity 0.5s;
+  }
+  :global(html.menu-open) .nav > .nav__scrim { opacity: 1; pointer-events: auto; }
+
+  .nav__theme { display: none; width: 40px; height: 40px; border-radius: 999px; place-items: center; background: transparent; box-shadow: inset 0 0 0 1px var(--c-line); color: var(--c-ink); cursor: pointer; transition: box-shadow 0.3s, background-color 0.3s; }
   :global(html.js) .nav__theme { display: grid; }
-  .nav__theme:hover { box-shadow: 0 0 0 1px var(--c-accent); }
+  .nav__theme:hover { box-shadow: inset 0 0 0 1px var(--c-accent); }
   .nav__theme.is-switching { animation: theme-pop 0.6s var(--ease-out-expo); }
   @keyframes theme-pop { 40% { transform: scale(0.82); box-shadow: 0 0 0 6px color-mix(in srgb, var(--c-accent) 35%, transparent); } }
   .nav__theme svg { grid-area: 1 / 1; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: opacity 0.35s, transform 0.8s var(--ease-out-expo); }
   .nav__moon { opacity: 0; transform: rotate(-120deg) scale(0.4); }
   :global(html[data-theme='dark']) .nav__sun { opacity: 0; transform: rotate(120deg) scale(0.4); }
   :global(html[data-theme='dark']) .nav__moon { opacity: 1; transform: none; }
-  .nav__toggle { display: none; width: 48px; height: 48px; border-radius: 999px; background: var(--c-ink); position: relative; }
-  .nav__toggle span { position: absolute; left: 14px; right: 14px; height: 2px; background: var(--c-bg); transition: transform 0.4s var(--ease-out-expo); }
-  .nav__toggle span:first-child { top: 19px; }
-  .nav__toggle span:last-child { top: 27px; }
-  .nav__toggle[aria-expanded='true'] span:first-child { transform: translateY(4px) rotate(45deg); }
-  .nav__toggle[aria-expanded='true'] span:last-child { transform: translateY(-4px) rotate(-45deg); }
 
-  .menu { position: fixed; inset: 0; z-index: -1; background: var(--c-bg); display: flex; flex-direction: column; justify-content: space-between; padding: 110px var(--gutter) 32px; }
-  .menu[hidden] { display: none; }
-  .menu__links { display: flex; flex-direction: column; }
-  .menu__link { display: flex; align-items: baseline; gap: 14px; font-size: clamp(2.4rem, 11vw, 5rem); font-weight: 800; text-transform: uppercase; letter-spacing: -0.03em; color: var(--c-ink); line-height: 1.05; border-bottom: 1px solid var(--c-line); padding: 8px 0; }
-  .menu__num { font-family: var(--f-mono); font-size: 0.8rem; color: var(--c-accent-ink); font-weight: 400; letter-spacing: 0; }
-
-  @media (max-width: 860px) {
-    .nav__pill { display: none; }
-    .nav__toggle { display: block; }
+  @media (max-width: 760px) {
+    .morph__start { display: none; } /* it is in the open menu */
+  }
+  @media (max-width: 520px) {
+    .morph__here { display: none; }
   }
 </style>
