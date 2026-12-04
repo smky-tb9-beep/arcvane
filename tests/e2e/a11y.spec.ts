@@ -21,7 +21,7 @@ for (const path of PAGES) {
       const tone = await page.locator(sel).getAttribute('data-tone');
       await page.locator(sel).evaluate((el) => el.scrollIntoView({ block: 'center' }));
       await expect(page.locator('html')).toHaveAttribute('data-backdrop', tone!);
-      await page.waitForTimeout(1200); // backdrop colour fade
+      await page.waitForTimeout(2400); // backdrop colour fade, and prints being dealt onto the IN*DETAIL table
       summary.push(...summarise(await new AxeBuilder({ page }).withTags(TAGS).include(sel).analyze()));
     }
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));

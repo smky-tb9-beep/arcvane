@@ -8,7 +8,7 @@ import { getPrefs } from './prefs';
  */
 
 const NAME = 'work-cover';
-const MEDIA = '.card__media, .tile__screen, .shot';
+const MEDIA = '.card__media, .tile__screen, .shot__img';
 const root = document.documentElement;
 const slugOf = (href: string) => /\/work\/([^/?#]+)\/?$/.exec(new URL(href, location.href).pathname)?.[1];
 

@@ -1,7 +1,7 @@
 import {
   Scene, PerspectiveCamera, Group, Mesh, PlaneGeometry, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial,
   AmbientLight, DirectionalLight, PointLight, Color, MathUtils,
-  InstancedMesh, IcosahedronGeometry, Object3D, CanvasTexture, SRGBColorSpace,
+  CanvasTexture, SRGBColorSpace,
 } from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createRenderer } from './renderer';
@@ -60,46 +60,28 @@ export async function createHeroScene(canvas: HTMLCanvasElement, tier: Exclude<T
     lime.position.set(-3, -2.5, 2);
     scene.add(lime);
 
-    // Ambience: a soft accent glow behind the device and a slow cloud of particles around it.
-    const glowTex = (() => {
+    // A soft contact shadow under the device grounds it on the page.
+    const shadowTex = (() => {
       const c = document.createElement('canvas');
       c.width = c.height = 256;
       const g = c.getContext('2d')!;
       const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
       grad.addColorStop(0, 'rgba(255,255,255,1)');
-      grad.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+      grad.addColorStop(0.5, 'rgba(255,255,255,0.35)');
       grad.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
       const tex = new CanvasTexture(c);
       tex.colorSpace = SRGBColorSpace;
       return tex;
     })();
-    const glowGeo = new PlaneGeometry(W * 2.6, H * 2.9);
-    const glowMat = new MeshBasicNodeMaterial({ map: glowTex, transparent: true, depthWrite: false, opacity: 0 });
-    const glow = new Mesh(glowGeo, glowMat);
-    glow.position.z = -0.5;
-    device.add(glow);
+    const shadowGeo = new PlaneGeometry(W * 1.5, 0.55);
+    const shadowMat = new MeshBasicNodeMaterial({ map: shadowTex, color: new Color('#000000'), transparent: true, depthWrite: false, opacity: 0 });
+    const shadow = new Mesh(shadowGeo, shadowMat);
+    scene.add(shadow);
 
-    const COUNT = tier === 'high' ? 260 : 140;
-    const dotGeo = new IcosahedronGeometry(1, 1);
-    const dotMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, opacity: 0.85 });
-    const dots = new InstancedMesh(dotGeo, dotMat, COUNT);
-    scene.add(dots);
-    const seeds = Array.from({ length: COUNT }, () => ({
-      a: Math.random() * Math.PI * 2,                 // angle around the device
-      r: 2.1 + Math.random() * 2.4,                   // orbit radius
-      y: (Math.random() - 0.5) * 3.4,                 // height
-      z: -2.4 + Math.random() * 3.2,                  // depth
-      sp: (0.04 + Math.random() * 0.1) * (Math.random() < 0.5 ? -1 : 1),
-      ph: Math.random() * Math.PI * 2,
-      sz: 0.006 + Math.random() * 0.016,
-    }));
-    const tmp = new Object3D();
     const applyTheme = () => {
-      glowMat.color = new Color(themeColor('--c-accent', '#9cff33'));
-      dotMat.color = new Color(themeColor('--c-accent-ink', '#9cff33'));
-      // Lime glow reads strongly on graphite; on paper it is a softer wash.
-      glowMat.userData.max = document.documentElement.dataset.theme === 'dark' ? 0.32 : 0.34;
+      const dark = document.documentElement.dataset.theme === 'dark';
+      shadowMat.userData.max = dark ? 0.55 : 0.22;
     };
     applyTheme();
     document.addEventListener('av:themechange', applyTheme);
@@ -135,23 +117,10 @@ export async function createHeroScene(canvas: HTMLCanvasElement, tier: Exclude<T
         device.scale.setScalar(s);
         lime.position.x = -3 + pointer.sx * 1.5;
 
-        // Glow breathes and brightens as the device rises; particles drift, spread with scroll and
-        // lean with the pointer.
-        glowMat.opacity = (glowMat.userData.max as number) * (0.55 + 0.45 * e) * (0.9 + 0.1 * Math.sin(t * 1.3));
-        const spread = 1 + e * 0.35;
-        for (let i = 0; i < COUNT; i++) {
-          const q = seeds[i];
-          const a = q.a + t * q.sp;
-          tmp.position.set(
-            Math.cos(a) * q.r * 1.25 * spread + pointer.sx * 0.25 * (q.z + 2.4),
-            device.position.y + q.y * spread + Math.sin(t * 0.6 + q.ph) * 0.12 - pointer.sy * 0.15 * (q.z + 2.4),
-            q.z + Math.sin(a) * 0.6,
-          );
-          tmp.scale.setScalar(q.sz * (0.75 + 0.25 * Math.sin(t * 2 + q.ph)));
-          tmp.updateMatrix();
-          dots.setMatrixAt(i, tmp.matrix);
-        }
-        dots.instanceMatrix.needsUpdate = true;
+        // Contact shadow sits below the device and tightens as it settles.
+        shadow.position.set(device.position.x, device.position.y - H * s * 0.62 - 0.25, -0.4);
+        shadow.scale.set(s * MathUtils.lerp(1.25, 1, e), s, 1);
+        shadowMat.opacity = (shadowMat.userData.max as number) * MathUtils.lerp(0.35, 1, e);
         screen.update(dt, t);
         renderer.render(scene, camera);
       },
@@ -159,10 +128,9 @@ export async function createHeroScene(canvas: HTMLCanvasElement, tier: Exclude<T
       dispose() {
         screen.dispose();
         document.removeEventListener('av:themechange', applyTheme);
-        glowTex.dispose();
-        [bodyGeo, rimGeo, screenGeo, glowGeo, dotGeo].forEach((g) => g.dispose());
-        [bodyMat, rimMat, screenMat, glowMat, dotMat].forEach((m) => m.dispose());
-        dots.dispose();
+        shadowTex.dispose();
+        [bodyGeo, rimGeo, screenGeo, shadowGeo].forEach((g) => g.dispose());
+        [bodyMat, rimMat, screenMat, shadowMat].forEach((m) => m.dispose());
         gl.dispose();
       },
     };

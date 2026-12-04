@@ -1,28 +1,59 @@
 ---
 import { services } from '../data/services';
 import { withBase } from '../lib/url';
+
+// The dial: one long tick per service (like hours on a clock) and four short ticks between them.
+const total = services.length;
+const C = 500;
+const ticks = Array.from({ length: total * 5 }, (_, i) => {
+  const major = i % 5 === 0;
+  const a = (i / (total * 5)) * Math.PI * 2 - Math.PI / 2;
+  const r1 = major ? 400 : 432, r2 = 462;
+  const f = (n: number) => n.toFixed(1);
+  return { major, step: i / 5, x1: f(C + Math.cos(a) * r1), y1: f(C + Math.sin(a) * r1), x2: f(C + Math.cos(a) * r2), y2: f(C + Math.sin(a) * r2) };
+});
+const pad = (n: number) => String(n).padStart(2, '0');
 ---
-<section class="section container split" data-section="services" data-tone="deep" aria-labelledby="services-title">
+<section class="section container split svc-sec" data-section="services" data-tone="deep" aria-labelledby="services-title">
   <h2 id="services-title" class="split__title h2">Services</h2>
-  <ol class="svc">
-    {services.map((s, i) => (
-      <li class="svc__item" data-service={s.slug}>
-        <a class="svc__link" href={withBase(`/services/${s.slug}`)} data-cursor="Explore">
-          <span class="num">{String(i + 1).padStart(2, '0')}</span>
-          <h3 class="h3 svc__name">{s.name}</h3>
-          <p class="svc__text">{s.summary}</p>
-          <ul class="svc__tags">{s.deliverables.slice(0, 3).map((d) => <li class="label">{d}</li>)}</ul>
-        </a>
-      </li>
-    ))}
-  </ol>
+  <div class="svc-stage">
+    <div class="svc-panel">
+      <div class="svc-dial" aria-hidden="true">
+        <svg viewBox="0 0 1000 1000" class="svc-dial__svg">
+          <g class="svc-dial__ticks">
+            {ticks.map((t) => (
+              <line class:list={['svc-dial__tick', { 'is-major': t.major }]} data-step={t.major ? t.step : undefined} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} />
+            ))}
+          </g>
+          <circle class="svc-dial__track" cx="500" cy="500" r="486" />
+          <circle class="svc-dial__arc" cx="500" cy="500" r="486" pathLength="1" transform="rotate(-90 500 500)" />
+          <g class="svc-dial__head"><circle cx="500" cy="14" r="9" /></g>
+        </svg>
+      </div>
+      <ol class="svc">
+        {services.map((s, i) => (
+          <li class="svc__item" data-service={s.slug}>
+            <a class="svc__link" href={withBase(`/services/${s.slug}`)} data-cursor="Explore">
+              <span class="num">{pad(i + 1)}<span class="num__of"> / {pad(total)}</span></span>
+              <h3 class="h3 svc__name">{s.name}</h3>
+              <p class="svc__text">{s.summary}</p>
+              <ul class="svc__tags">{s.deliverables.slice(0, 3).map((d) => <li class="label">{d}</li>)}</ul>
+              <span class="svc__go label">View service <span aria-hidden="true">↗</span></span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
 </section>
 
 <style>
+  /* ---------- List layout: no JavaScript, reduced motion and small screens ---------- */
   .svc { list-style: none; margin: 0; padding: 0; }
   .svc__item + .svc__item { margin-top: clamp(40px, 5vw, 80px); }
   .svc__link { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); column-gap: var(--gutter); row-gap: 10px; align-items: end; }
   .svc__link .num { grid-column: 1 / -1; }
+  .num__of, .svc__go, .svc-dial { display: none; }
   .svc__name { color: var(--c-ink); font-size: clamp(1.8rem, 3vw, 2.6rem); transition: color 0.3s; }
   .svc__link:hover .svc__name { color: var(--c-accent-ink); }
   .svc__text { align-self: end; }
@@ -32,4 +63,53 @@ import { withBase } from '../lib/url';
     .svc__link { grid-template-columns: 1fr; }
     .svc__tags { grid-column: 1; }
   }
+
+  /* ---------- Dial layout: switched on by the script (.is-dial) ---------- */
+  .svc-sec.is-dial { display: block; padding-bottom: 0; }
+  .is-dial .split__title { position: static; margin-bottom: clamp(32px, 4vw, 56px); }
+  .is-dial .svc-stage { width: 100vw; margin-left: calc(50% - 50vw); height: 100vh; height: 100svh; }
+  .is-dial .svc-panel {
+    --dial: min(80vh, 62vw);
+    position: relative; height: 100%; overflow: hidden;
+    background-color: var(--c-bg);
+    clip-path: inset(10px round 24px);
+    /* Hairline rays around the dial. */
+    background-image: repeating-conic-gradient(from 0deg at 50% 50%, color-mix(in srgb, var(--c-ink) 8%, transparent) 0deg 0.12deg, transparent 0.12deg 1.5deg);
+  }
+  /* Fades the rays out inside the dial and toward the panel edges. */
+  .is-dial .svc-panel::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, var(--c-bg) calc(var(--dial) * 0.46), transparent calc(var(--dial) * 0.62), transparent calc(var(--dial) * 0.7), var(--c-bg) calc(var(--dial) * 1.05));
+  }
+  .is-dial .svc-dial { display: block; position: absolute; left: 50%; top: 50%; width: var(--dial); aspect-ratio: 1; transform: translate(-50%, -50%); }
+  .svc-dial__svg { width: 100%; height: 100%; overflow: visible; }
+  .svc-dial__tick { stroke: color-mix(in srgb, var(--c-ink) 22%, transparent); stroke-width: 2; stroke-linecap: round; }
+  .svc-dial__tick.is-major { stroke: color-mix(in srgb, var(--c-ink) 55%, transparent); stroke-width: 3; transition: stroke 0.5s; }
+  .svc-dial__tick.is-on { stroke: var(--c-accent); }
+  .svc-dial__track { fill: none; stroke: color-mix(in srgb, var(--c-ink) 8%, transparent); stroke-width: 2; }
+  .svc-dial__arc { fill: none; stroke: var(--c-accent); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .svc-dial__head { fill: var(--c-accent); filter: drop-shadow(0 0 10px var(--c-accent)); }
+
+  .is-dial .svc { position: absolute; inset: 0; }
+  .is-dial .svc__item { position: absolute; inset: 0; margin: 0; opacity: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+  .is-dial .svc__item.is-active { pointer-events: auto; }
+  .is-dial .svc__link {
+    width: calc(var(--dial) * 0.58); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px;
+  }
+  .is-dial .svc__link .num {
+    font-size: 0.72rem; font-family: var(--f-mono); font-weight: 500; letter-spacing: 0.06em;
+    padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--c-ink) 10%, transparent); color: var(--c-ink);
+  }
+  .is-dial .num__of { display: inline; color: var(--c-text); }
+  .is-dial .svc__name { font-size: clamp(2rem, 3.8vw, 3.8rem); line-height: 1; letter-spacing: -0.03em; }
+  .is-dial .svc__text { max-width: 36ch; }
+  .is-dial .svc__go { display: inline-block; color: var(--c-accent-ink); margin-top: 4px; }
+  .is-dial .svc__link:hover .svc__go { text-decoration: underline; text-underline-offset: 4px; }
+  /* The deliverables become a note in the bottom-right corner of the panel. */
+  .is-dial .svc__tags {
+    position: absolute; right: clamp(32px, 3vw, 52px); bottom: clamp(32px, 4vh, 52px); margin: 0;
+    flex-direction: column; align-items: flex-end; gap: 6px; max-width: 30ch;
+  }
+  .is-dial .svc__tags li { border: 0; padding: 0; text-align: right; }
+  .is-dial .svc__tags li::before { content: '+ '; color: var(--c-accent-ink); }
 </style>

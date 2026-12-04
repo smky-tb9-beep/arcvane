@@ -20,6 +20,7 @@ test('every Start a project link points to the contact page', async ({ page }) =
 });
 
 test('services list shows all twelve services numbered in the accent colour', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); // the plain list; wider screens get the dial
   await page.goto('/');
   const items = page.locator('[data-section="services"] [data-service]');
   await expect(items).toHaveCount(12);
@@ -49,4 +50,40 @@ test('service ticker under the nav lists every service and loops seamlessly', as
   await expect(ticker).toContainText('Video Editing');
   // The second copy only exists for the loop and is hidden from assistive tech.
   await expect(ticker.locator('ul[aria-hidden="true"]')).toHaveCount(1);
+});
+
+test('services dial pins on wide screens and steps through every service', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const sec = page.locator('[data-section="services"]');
+  await expect(sec).toHaveClass(/is-dial/);
+  const active = sec.locator('.svc__item.is-active');
+  await expect(active).toHaveCount(1);
+  await expect(active).toHaveAttribute('data-service', 'ai');
+  const top = await page.evaluate(() => document.querySelector('.svc-stage')!.getBoundingClientRect().top + scrollY);
+  await page.evaluate((y) => window.scrollTo(0, y + innerHeight * 0.5 * 11.5), top);
+  await expect(active).toHaveAttribute('data-service', 'consulting', { timeout: 5000 });
+  await expect(sec.locator('.svc-dial__tick.is-on')).toHaveCount(12);
+});
+
+test('IN*DETAIL cloth line: scrolling pulls the line, a focused print shows its project, Enter opens it', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the line is a desktop layout');
+  await page.goto('/');
+  const sec = page.locator('[data-section="in-detail"]');
+  await expect(sec).toHaveClass(/is-line/);
+  await expect(sec.locator('canvas.indetail__gl')).toBeVisible();
+  const top = await sec.evaluate((e) => e.getBoundingClientRect().top + scrollY);
+  await page.evaluate((y) => window.scrollTo(0, y + 2), top);
+  const count = sec.locator('[data-now]');
+  await expect(count).toHaveText('01');
+  await page.evaluate((y) => window.scrollTo(0, y + innerHeight * 1.5), top);
+  await expect(count).not.toHaveText('01', { timeout: 5000 });
+
+  const link = sec.locator('.indetail__line .shot').nth(2);
+  await link.focus();
+  await expect(sec.locator('.indetail__info')).toHaveClass(/is-showing/);
+  await expect(sec.locator('.indetail__title')).toHaveText((await link.getAttribute('data-title'))!);
+  const href = (await link.getAttribute('href'))!;
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new RegExp(href.replace(/\//g, '\\/') + '\\/?$'));
 });

@@ -69,12 +69,12 @@
 /* Section tones. Light theme: "deep" is a darker sand, "ink" switches the section to graphite.
    Dark theme: both get progressively deeper. */
 /* Tones need the script that fades the backdrop, so without JavaScript sections keep the page tokens. */
-html.js [data-tone] { color: var(--c-text); }
+html.js [data-tone], html.js .tone-ink { color: var(--c-text); }
 html.js [data-tone='deep'] {
   --c-bg: var(--tone-deep-bg); --c-surface: #ded9cc; --c-panel: #f3f0e8; --c-faint: #d9d4c7;
   --field-dot: rgba(18, 18, 18, 0.22);
 }
-html.js [data-tone='ink'] {
+html.js [data-tone='ink'], html.js .tone-ink {
   --c-bg: var(--tone-ink-bg); --c-surface: #333539; --c-panel: #2b2d31; --c-field: #1d1e21;
   --c-ink: #f5f5f3; --c-text: #c4c6ca; --c-faint: #34363b; --c-line: rgba(255, 255, 255, 0.14);
   --c-accent-ink: #9cff33; --c-mark: #9cff33; --c-danger: #ff8a8a;
@@ -84,7 +84,7 @@ html.js [data-tone='ink'] {
   color-scheme: dark;
 }
 :root.js[data-theme='dark'] [data-tone='deep'] { --c-surface: #2d3034; --c-panel: #282a2e; --c-faint: #303338; --field-dot: rgba(255, 255, 255, 0.15); }
-:root.js[data-theme='dark'] [data-tone='ink'] { --c-surface: #232427; --c-panel: #1c1d1f; --c-faint: #24262a; --c-field: #1a1b1d; --field-dot: rgba(255, 255, 255, 0.13); }
+:root.js[data-theme='dark'] [data-tone='ink'], :root.js[data-theme='dark'] .tone-ink { --c-surface: #232427; --c-panel: #1c1d1f; --c-faint: #24262a; --c-field: #1a1b1d; --field-dot: rgba(255, 255, 255, 0.13); }
 
 /* The backdrop lives on <html>, so the fade between section tones is one smooth colour change. */
 html { background-color: var(--c-bg); transition: background-color 0.9s cubic-bezier(0.4, 0, 0.2, 1); }

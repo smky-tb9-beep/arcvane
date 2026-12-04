@@ -2,6 +2,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { getPrefs } from './prefs';
+import { initServiceDial } from './serviceDial';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -33,9 +34,9 @@ export function initReveals(root: ParentNode = document): () => void {
 
     initHeadings(root);
     initCounters(root);
-    initServiceRows(root);
   });
-  return () => ctx.revert();
+  const offDial = initServiceDial(root);
+  return () => { offDial(); ctx.revert(); };
 }
 
 /** Big headings build in letter by letter (a flip up from below), then the asterisk spins once. */
@@ -61,14 +62,37 @@ function initHeadings(root: ParentNode) {
   root.querySelectorAll<HTMLElement>(HEADINGS).forEach((el) => {
     if (el.matches(SKIP) || !el.matches('h1, h2')) return;
     if (el.matches('.hero__word')) {
-      // The hero wordmark plays on load, after the intro preloader (first visit) has lifted.
-      const play = () => revealChars(el, { scroll: false, delay: 0.15 });
-      if (document.querySelector('.preloader')) document.addEventListener('av:loaded', play, { once: true });
-      else play();
+      // The hero plays its own quiet intro on load, after the first-visit preloader has lifted.
+      // With the preloader it starts as the overlay lifts away, so the rise is actually seen.
+      const pre = document.querySelector('.preloader');
+      if (pre && !pre.classList.contains('is-done')) {
+        gsap.set(el, { autoAlpha: 0 }); // keep the wordmark hidden under the overlay until its intro
+        document.addEventListener('av:loaded', () => heroIntro(el, 0.35), { once: true });
+      } else heroIntro(el, 0.1);
       return;
     }
     revealChars(el, { scroll: true });
   });
+}
+
+/**
+ * Minimal hero intro: the two halves of the wordmark rise out of a mask, the asterisk turns into
+ * place, then the device and the small print fade up. Everything ends exactly at its CSS state.
+ */
+function heroIntro(word: HTMLElement, delay = 0) {
+  const hero = word.closest<HTMLElement>('.hero');
+  if (!hero) return;
+  const parts = word.querySelectorAll('.hero__part');
+  const star = word.querySelector('.star');
+  const foot = hero.querySelectorAll('.hero__intro, .hero__cta, .hero__meta');
+  const ease = 'power4.out';
+  gsap.timeline({ delay, onComplete: () => { gsap.set(word, { clearProps: 'clipPath' }); } })
+    .set(word, { autoAlpha: 1, clipPath: 'inset(-30% -5% 0% -5%)' })
+    .from(parts, { yPercent: 110, duration: 1.6, ease, stagger: 0.14 }, 0)
+    .from(star, { yPercent: 110, rotate: -180, scale: 0.4, duration: 1.7, ease }, 0.2)
+    .from(hero.querySelector('.hero__ticker'), { autoAlpha: 0, y: -12, duration: 1.2, ease, clearProps: 'transform,opacity,visibility' }, 0.6)
+    .from(hero.querySelector('.hero__poster'), { autoAlpha: 0, marginTop: 120, duration: 1.6, ease, clearProps: 'opacity,visibility,marginTop' }, 0.55)
+    .from(foot, { autoAlpha: 0, y: 24, duration: 1.2, ease, stagger: 0.1, clearProps: 'transform,opacity,visibility' }, 0.9);
 }
 
 /** Metric values roll up from zero ("24h" counts to 24 and keeps its suffix). */
@@ -85,12 +109,3 @@ function initCounters(root: ParentNode) {
   });
 }
 
-/** Service rows slide in from the right with a slight skew that straightens as they land. */
-function initServiceRows(root: ParentNode) {
-  root.querySelectorAll<HTMLElement>('.svc__item').forEach((el) => {
-    gsap.from(el, {
-      xPercent: 8, skewX: -8, autoAlpha: 0, duration: 1.3, ease: 'expo.out',
-      scrollTrigger: { trigger: el, start: 'top 90%' },
-    });
-  });
-}

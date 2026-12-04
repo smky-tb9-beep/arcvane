@@ -64,7 +64,8 @@ test('navigating Home and Work 20 times does not exhaust WebGL contexts', async 
     await expect(page.locator('.hero canvas[data-backend]')).toHaveCount(1, { timeout: 15_000 });
   }
   expect(warnings.filter((w) => /too many active webgl contexts/i.test(w))).toEqual([]);
-  expect(await page.locator('canvas:not(.bg-field)').count()).toBe(1); // the 2D background field is not WebGL
+  // The 2D background field is not WebGL; the IN*DETAIL cloth line is one more context, released on every page change.
+  expect(await page.locator('canvas:not(.bg-field):not(.indetail__over)').count()).toBe(2);
 });
 
 test('preloader plays on the first visit only (per session)', async ({ page }) => {

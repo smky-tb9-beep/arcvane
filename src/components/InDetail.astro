@@ -2,26 +2,51 @@
 import { Image } from 'astro:assets';
 import { getAllWork } from '../lib/work';
 import { withBase } from '../lib/url';
+import { services } from '../data/services';
 
-// Every gallery screenshot from every project, dealt round-robin into three parallax columns.
+// Every gallery screenshot from every project, hung one after another on a line.
 const work = await getAllWork();
-const shots = work.flatMap((w) => w.data.gallery.map((img, i) => ({ img, slug: w.id, title: w.data.title, concept: w.data.placeholder, i })));
-const cols: (typeof shots)[] = [[], [], []];
-shots.forEach((s, i) => cols[i % 3].push(s));
+const svcName = (slug: string) => services.find((s) => s.slug === slug)?.short ?? slug;
+// Desktop-shaped screens only: tall phone screenshots don't fit a landscape print.
+const shots = work.flatMap((w) =>
+  w.data.gallery.filter((img) => img.height / img.width <= 1.1).map((img, i) => ({
+    img, i, slug: w.id, title: w.data.title, concept: w.data.placeholder,
+    meta: `${w.data.services.map(svcName).join(' + ')} · ${w.data.year}${w.data.placeholder ? ' · Concept' : ''}`,
+    summary: w.data.summary,
+  })),
+);
+const pad = (n: number) => String(n).padStart(2, '0');
 ---
 <section class="section indetail" data-section="in-detail" data-tone="deep" aria-labelledby="indetail-title">
-  <h2 id="indetail-title" class="mega-title container" aria-label="In detail">IN<span class="star" aria-hidden="true">*</span>DETAIL</h2>
-  <div class="container indetail__wall">
-    {cols.map((col, c) => (
-      <div class="indetail__col" data-speed={[-0.12, 0.1, -0.06][c]}>
-        {col.map((s) => (
-          <a class="shot" href={withBase(`/work/${s.slug}`)} data-cursor="View">
-            <Image src={s.img} alt={`${s.title} — screen ${s.i + 1}`} widths={[480, 800]} sizes="(max-width: 760px) 90vw, 30vw" class="shot__img" loading="lazy" />
-            <span class="shot__cap label">{s.title}{s.concept && ' · Concept'}</span>
-          </a>
-        ))}
+  <div class="indetail__stage">
+    <div class="indetail__side container">
+      <h2 id="indetail-title" class="mega-title" aria-label="In detail">IN<span class="star" aria-hidden="true">*</span>DETAIL</h2>
+      <div class="indetail__info">
+        <p class="indetail__lead">Screens from every build, hung on one line. Scroll to pull it toward you, hover a print to read it, click to open the project.</p>
+        <div class="indetail__now" aria-hidden="true">
+          <span class="indetail__rule"></span>
+          <p class="indetail__title h3"></p>
+          <p class="indetail__meta label"></p>
+          <p class="indetail__sum"></p>
+        </div>
       </div>
-    ))}
+    </div>
+    <span class="indetail__count label" aria-hidden="true"><span data-now>01</span> — {pad(shots.length)}</span>
+
+    <div class="indetail__scene">
+      <canvas class="indetail__gl" aria-hidden="true"></canvas>
+      <canvas class="indetail__over" aria-hidden="true"></canvas>
+      <ol class="indetail__line">
+        {shots.map((s) => (
+          <li class="print">
+            <a class="shot" href={withBase(`/work/${s.slug}`)} data-cursor="View" data-title={s.title} data-meta={s.meta} data-summary={s.summary}>
+              <Image src={s.img} alt={`${s.title} — screen ${s.i + 1}`} widths={[640, 1280]} sizes="(max-width: 760px) 45vw, 30vw" class="line__img" loading="lazy" draggable="false" />
+              <span class="shot__cap label">{s.title}{s.concept && ' · Concept'}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
   </div>
 </section>
 
@@ -30,34 +55,174 @@ shots.forEach((s, i) => cols[i % 3].push(s));
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { onPage } from '../scripts/motion/transitions';
   import { getPrefs } from '../scripts/motion/prefs';
+  import { createClothLine } from '../scripts/gl/clothLine';
   gsap.registerPlugin(ScrollTrigger);
 
+  /** The largest file in an <img> srcset (falls back to src). */
+  const bestSrc = (img: HTMLImageElement) => {
+    const set = img.getAttribute('srcset');
+    if (!set) return img.src;
+    const items = set.split(',').map((x) => x.trim().split(/\s+/)).map(([u, w]) => ({ u, w: parseInt(w) || 0 }));
+    return new URL(items.sort((a, b) => b.w - a.w)[0].u, location.href).href;
+  };
+  const hex = (v: string): [number, number, number] => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(v.trim());
+    const n = m ? parseInt(m[1], 16) : 0xefe9dc;
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  };
+
   onPage(() => {
-    const wall = document.querySelector<HTMLElement>('.indetail__wall');
-    if (!wall || getPrefs().reducedMotion || matchMedia('(max-width: 760px)').matches) return;
-    const ctx = gsap.context(() => {
-      wall.querySelectorAll<HTMLElement>('.indetail__col').forEach((col) => {
-        const speed = Number(col.dataset.speed);
-        gsap.fromTo(col, { yPercent: -speed * 50 }, { yPercent: speed * 50, ease: 'none', scrollTrigger: { trigger: wall, start: 'top bottom', end: 'bottom top', scrub: true } });
-      });
+    const sec = document.querySelector<HTMLElement>('.indetail');
+    if (!sec || getPrefs().reducedMotion || !matchMedia('(min-width: 761px)').matches) return;
+
+    const stage = sec.querySelector<HTMLElement>('.indetail__stage')!;
+    const scene = sec.querySelector<HTMLElement>('.indetail__scene')!;
+    const links = [...sec.querySelectorAll<HTMLAnchorElement>('.indetail__line .shot')];
+    const n = links.length;
+    sec.classList.add('is-line'); // canvases get their size from the line layout
+    const line = createClothLine({
+      canvas: sec.querySelector<HTMLCanvasElement>('.indetail__gl')!,
+      overlay: sec.querySelector<HTMLCanvasElement>('.indetail__over')!,
+      images: links.map((a) => bestSrc(a.querySelector('img')!)),
+      colors: () => {
+        const dark = document.documentElement.dataset.theme === 'dark';
+        const cs = getComputedStyle(sec);
+        return { paper: hex(cs.getPropertyValue(dark ? '--print-paper-dark' : '--print-paper')), wire: cs.getPropertyValue('--print-wire').trim() || '#555', dark };
+      },
     });
-    return () => ctx.revert();
+    if (!line) { sec.classList.remove('is-line'); return; } // no WebGL2: keep the grid
+
+    const now = sec.querySelector<HTMLElement>('.indetail__now')!;
+    const info = sec.querySelector<HTMLElement>('.indetail__info')!;
+    const nowNum = sec.querySelector<HTMLElement>('[data-now]')!;
+    const fields = {
+      title: now.querySelector<HTMLElement>('.indetail__title')!,
+      meta: now.querySelector<HTMLElement>('.indetail__meta')!,
+      sum: now.querySelector<HTMLElement>('.indetail__sum')!,
+    };
+
+    // Hovering a print swaps the intro for that print's project details.
+    let shownInfo = -1;
+    const showInfo = (i: number) => {
+      if (i === shownInfo) return;
+      shownInfo = i;
+      if (i < 0) { info.classList.remove('is-showing'); gsap.to(now, { autoAlpha: 0, duration: 0.25, overwrite: true }); return; }
+      const a = links[i];
+      info.classList.add('is-showing');
+      gsap.timeline()
+        .to(now, { autoAlpha: 0, y: -8, duration: 0.15, ease: 'power2.in', overwrite: true })
+        .add(() => { fields.title.textContent = a.dataset.title!; fields.meta.textContent = a.dataset.meta!; fields.sum.textContent = a.dataset.summary!; })
+        .to(now, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'expo.out' });
+    };
+    const setHover = (i: number) => {
+      line.hovered = i;
+      scene.classList.toggle('is-over', i >= 0);
+      showInfo(i);
+    };
+
+    // Scroll pulls the line toward you; the offset eases after the scroll so the cloth has time to swing.
+    const target = { v: 0 };
+    let st: ScrollTrigger;
+    const ctx = gsap.context(() => {
+      st = ScrollTrigger.create({
+        trigger: stage, start: 'top top', end: () => `+=${innerHeight * 0.32 * n}`,
+        pin: true, anticipatePin: 1,
+        refreshPriority: 1, // measured before the sections below it, so they sit under its extra height
+        onUpdate: (self) => {
+          target.v = self.progress * (n - 1);
+          gsap.to(line, { offset: target.v, duration: 0.9, ease: 'power3.out', overwrite: 'auto' });
+          nowNum.textContent = String(Math.round(target.v) + 1).padStart(2, '0');
+        },
+      });
+      line.intro = 7;
+      gsap.to(line, { intro: 0, duration: 2.2, ease: 'expo.out', scrollTrigger: { trigger: stage, start: 'top 70%', once: true } });
+    });
+
+    // Draw only while the section is on screen.
+    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? line.start() : line.stop()));
+    io.observe(scene);
+
+    let mx = -1, my = -1;
+    const repick = () => { if (mx >= 0) setHover(line.pick(mx, my)); };
+    const onMove = (e: PointerEvent) => { const r = scene.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; repick(); };
+    const onLeave = () => { mx = -1; setHover(-1); };
+    const onClick = () => { if (line.hovered >= 0) links[line.hovered].click(); };
+    // While the line moves under a still mouse, keep the hover on the print that is under it.
+    const tick = () => { if (mx >= 0) repick(); };
+    gsap.ticker.add(tick);
+    scene.addEventListener('pointermove', onMove);
+    scene.addEventListener('pointerleave', onLeave);
+    scene.addEventListener('click', onClick);
+
+    // Keyboard: the real links stay in the page (hidden); focusing one brings its print forward.
+    const onFocus = (e: FocusEvent) => {
+      const i = links.indexOf((e.target as HTMLElement).closest('.shot') as HTMLAnchorElement);
+      if (i < 0) return;
+      window.scrollTo({ top: st.start + (i / Math.max(1, n - 1)) * (st.end - st.start), behavior: 'instant' as ScrollBehavior });
+      setHover(i);
+    };
+    const onBlur = () => setHover(-1);
+    scene.addEventListener('focusin', onFocus);
+    scene.addEventListener('focusout', onBlur);
+
+    return () => {
+      ctx.revert(); io.disconnect(); gsap.ticker.remove(tick);
+      gsap.killTweensOf([line, now]);
+      scene.removeEventListener('pointermove', onMove);
+      scene.removeEventListener('pointerleave', onLeave);
+      scene.removeEventListener('click', onClick);
+      scene.removeEventListener('focusin', onFocus);
+      scene.removeEventListener('focusout', onBlur);
+      line.destroy();
+      info.classList.remove('is-showing');
+      sec.classList.remove('is-line');
+    };
   });
 </script>
 
 <style>
-  .indetail { overflow: hidden; }
-  .indetail__wall { margin-top: clamp(48px, 7vw, 100px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); align-items: start; }
-  .indetail__col { display: flex; flex-direction: column; gap: var(--gutter); will-change: transform; }
-  .indetail__col:nth-child(2) { margin-top: 12vw; }
-  .shot { position: relative; display: block; border-radius: 18px; overflow: hidden; background: var(--c-surface); }
-  :global(.shot__img) { width: 100%; height: auto; transition: transform 0.8s var(--ease-out-expo), filter 0.5s; filter: grayscale(0.35) brightness(0.85); }
-  .shot:hover :global(.shot__img) { transform: scale(1.04); filter: none; }
-  .shot__cap { position: absolute; left: 14px; bottom: 12px; padding: 6px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.7); color: var(--c-ink); }
+  .indetail { overflow: hidden; --print-paper: #f1ebdd; --print-paper-dark: #ddd5c3; --print-wire: rgba(18, 18, 18, 0.55); }
+  :global(:root[data-theme='dark']) .indetail { --print-wire: rgba(245, 245, 243, 0.5); }
+
+  /* ---------- Grid layout: no JavaScript, reduced motion, no WebGL and small screens ---------- */
+  .indetail__info { margin-top: clamp(28px, 3vw, 44px); max-width: 46ch; }
+  .indetail__now, .indetail__count, .indetail__gl, .indetail__over { display: none; }
+  .indetail__scene { margin-top: clamp(40px, 5vw, 72px); }
+  .indetail__line {
+    list-style: none; margin: 0 auto; padding: 0 var(--gutter); max-width: var(--max);
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); align-items: start;
+  }
+  .shot { position: relative; display: block; border-radius: 14px; overflow: hidden; background: var(--c-surface); }
+  :global(.line__img) { display: block; width: 100%; height: auto; }
+  .shot__cap { display: block; padding: 10px 14px; color: var(--c-ink); }
   @media (max-width: 760px) {
-    .indetail__wall { grid-template-columns: 1fr 1fr; }
-    .indetail__col:nth-child(2) { margin-top: 0; }
-    .indetail__col:nth-child(3) { display: contents; }
-    .shot__cap { left: 8px; bottom: 8px; padding: 4px 8px; font-size: 0.62rem; }
+    .indetail__line { grid-template-columns: 1fr 1fr; }
+    .shot__cap { padding: 8px 10px; font-size: 0.62rem; }
+  }
+
+  /* ---------- Cloth line: switched on by the script (.is-line) ---------- */
+  .is-line { padding-block: 0; }
+  .is-line .indetail__stage { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
+  .is-line .indetail__side { position: relative; z-index: 3; padding-top: clamp(110px, 14vh, 150px); pointer-events: none; }
+  .is-line .mega-title { font-size: clamp(3rem, 8.4vw, 9.5rem); }
+  .is-line .indetail__info { position: relative; max-width: 34ch; min-height: 11em; }
+  .is-line .indetail__lead { position: absolute; inset: 0 auto auto 0; transition: opacity 0.4s; }
+  .is-line .indetail__now { display: block; position: relative; opacity: 0; visibility: hidden; }
+  .is-line .indetail__info.is-showing .indetail__lead { opacity: 0; }
+  .indetail__rule { display: block; width: 48px; height: 1px; background: var(--c-line); margin-bottom: 18px; }
+  .indetail__title { color: var(--c-ink); font-size: clamp(1.5rem, 2.2vw, 2.1rem); line-height: 1.1; margin: 0 0 10px; }
+  .indetail__meta { margin: 0 0 12px; }
+  .indetail__sum { margin: 0; }
+  .is-line .indetail__count {
+    display: block; position: absolute; z-index: 4; right: clamp(20px, 3vw, 40px); top: clamp(90px, 12vh, 120px);
+    padding: 8px 14px; border-radius: 999px; background: var(--c-panel); color: var(--c-ink); border: 1px solid var(--c-line);
+  }
+  .is-line .indetail__scene { position: absolute; inset: 0; margin: 0; }
+  .is-line .indetail__scene.is-over { cursor: pointer; }
+  .is-line .indetail__gl, .is-line .indetail__over { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  .is-line .indetail__over { pointer-events: none; }
+  /* The links stay for keyboard and screen readers; the prints on the canvas are what you see. */
+  .is-line .indetail__line {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
 </style>
