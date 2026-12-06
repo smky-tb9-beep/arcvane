@@ -86,3 +86,38 @@ test('returning to Home via the nav never shows a blocking preloader', async ({ 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator('.preloader')).toHaveCount(0);
 });
+
+test('first visit: the enter ring waits for a click, then the glass shatters into the hero', async ({ page, isMobile }) => {
+  // The gate is skipped for automated browsers; pretend to be a person for this test.
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
+  await page.goto('/');
+  const enter = page.getByRole('button', { name: 'Enter the site' });
+  await expect(enter).toBeVisible({ timeout: 6_000 });
+  await expect(page.locator('html')).toHaveClass(/av-intro-lock/);
+  await page.waitForTimeout(800);
+  await expect(page.locator('.preloader')).toBeVisible(); // still waiting: no auto-dismiss
+  if (isMobile) await page.tap('.preloader', { position: { x: 100, y: 200 } });
+  else await page.mouse.click(400, 300);
+  await expect(page.locator('.preloader__glass')).toHaveCount(1);
+  await expect(page.locator('.preloader')).toHaveCount(0, { timeout: 5_000 });
+  await expect(page.locator('html')).not.toHaveClass(/av-intro-lock/);
+  await expect(page.locator('.hero__word')).toBeVisible();
+});
+
+test('the enter ring works from the keyboard', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'keyboard');
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Enter the site' })).toBeFocused({ timeout: 6_000 });
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.preloader')).toHaveCount(0, { timeout: 5_000 });
+});
+
+test('reduced motion: no gate, the overlay lifts by itself', async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
+  await page.goto('http://localhost:4321/');
+  await expect(page.locator('.preloader')).toHaveCount(0, { timeout: 4_000 });
+  await ctx.close();
+});
