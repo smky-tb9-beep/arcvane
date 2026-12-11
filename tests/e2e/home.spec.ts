@@ -66,6 +66,29 @@ test('services dial pins on wide screens and steps through every service', async
   await expect(sec.locator('.svc-dial__tick.is-on')).toHaveCount(12);
 });
 
+test('services dial stops on each service: one wheel gesture moves exactly one service', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the dial is a desktop layout');
+  await page.goto('/');
+  const sec = page.locator('[data-section="services"]');
+  await expect(sec).toHaveClass(/is-dial/);
+  await page.mouse.move(700, 450);
+  const top = await page.evaluate(() => document.querySelector('.svc-stage')!.getBoundingClientRect().top + scrollY);
+  await page.evaluate((y) => window.scrollTo(0, y - 300), top);
+  await page.waitForTimeout(600);
+  const active = sec.locator('.svc__item.is-active');
+  // Scroll in: the section catches the scroll on the first service.
+  for (let k = 0; k < 4; k++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(60); }
+  await page.waitForTimeout(1200);
+  await expect(active).toHaveAttribute('data-service', 'ai');
+  // A fast burst of wheel events (one swipe) moves one service, not several.
+  for (let k = 0; k < 8; k++) { await page.mouse.wheel(0, 100); await page.waitForTimeout(30); }
+  await expect(active).toHaveAttribute('data-service', 'web', { timeout: 3000 });
+  await page.waitForTimeout(1200);
+  await expect(active).toHaveAttribute('data-service', 'web');
+  await page.keyboard.press('ArrowDown');
+  await expect(active).toHaveAttribute('data-service', 'seo', { timeout: 3000 });
+});
+
 test('IN*DETAIL cloth line: scrolling pulls the line, a focused print shows its project, Enter opens it', async ({ page, isMobile }) => {
   test.skip(isMobile, 'the line is a desktop layout');
   await page.goto('/');

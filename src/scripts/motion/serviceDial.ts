@@ -1,5 +1,6 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { getLenis } from './lenis';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -9,7 +10,12 @@ gsap.registerPlugin(ScrollTrigger);
  *  - a clock-like dial of ticks gets a lime arc that fills as you scroll, one long tick per service,
  *  - the service in the middle swaps (old one lifts away blurred, new one rises in),
  *  - its deliverables sit as a note in the corner.
- * Small screens keep the list with the skewed slide-in rows. Returns a cleanup.
+ * Scrolling stops on each service: with smooth scrolling on (desktop mouse or trackpad), the section
+ * catches the scroll as it pins and each wheel gesture or key press moves exactly one service, eased
+ * into place. Past the last service (or before the first) the next gesture lets the page carry on.
+ * Without smooth scrolling (touch tablets) the pin snaps to the nearest service instead.
+ * Small screens keep the list with the skewed slide-in rows. Reduced motion never gets here (plain list).
+ * Returns a cleanup.
  */
 export function initServiceDial(root: ParentNode = document): () => void {
   const sec = root.querySelector<HTMLElement>('.svc-sec');
@@ -61,36 +67,117 @@ export function initServiceDial(root: ParentNode = document): () => void {
       .fromTo(panel, { clipPath: 'inset(16% 26% 16% 26% round 28px)' }, { clipPath: 'inset(10px 10px 10px 10px round 24px)', ease: 'power2.inOut' }, 0)
       .fromTo(dial, { scale: 0.62, rotate: -60 }, { scale: 1, rotate: 0, ease: 'power2.out' }, 0);
 
-    // 2. Pinned: the arc fills and the services step through.
+    // 2. Pinned: the arc fills and the services step through. Step i sits at progress i / (n - 1),
+    //    and the arc head rests on that service's long tick.
+    const hint = sec.querySelector<HTMLElement>('.svc-hint');
     const setArc = gsap.quickSetter(arc, 'strokeDashoffset');
     const progressTo = (p: number) => {
-      // The head travels from a service's tick to the next one while that service is on screen.
-      const frac = Math.max(0.004, p);
+      const frac = Math.max(0.004, (p * (n - 1)) / n);
       setArc(1 - frac);
       head.setAttribute('transform', `rotate(${(frac * 360).toFixed(2)} 500 500)`);
-      show(Math.min(n - 1, Math.floor(p * n)));
+      const i = Math.min(n - 1, Math.max(0, Math.round(p * (n - 1))));
+      show(i);
+      hint?.classList.toggle('is-last', i === n - 1);
     };
     progressTo(0);
+
+    const lenis = getLenis();
     const st = ScrollTrigger.create({
       trigger: stage, start: 'top top', end: () => `+=${innerHeight * 0.5 * n}`,
-      pin: true, scrub: true, anticipatePin: 1,
+      pin: true, anticipatePin: 1,
       // Sections further down set up their own triggers too; this pin must be measured first so they sit below its extra height.
       refreshPriority: 3,
       onUpdate: (self) => progressTo(self.progress),
+      onToggle: (self) => onToggle(self.isActive, self.direction),
+      // No smooth scrolling (touch): let native scrolling settle on the nearest service.
+      snap: lenis ? undefined : { snapTo: 1 / (n - 1), duration: { min: 0.25, max: 0.6 }, delay: 0.08, ease: 'power2.inOut' },
     });
+    // A pixel inside each end, so the first and last steps count as pinned.
+    const stepY = (i: number) => Math.round(st.start + 1 + (i / (n - 1)) * (st.end - st.start - 2));
+    const nearest = () => Math.round(st.progress * (n - 1));
+
+    // ---- One service per gesture (smooth scrolling only) ----
+    let locked = false, moving = false, at = 0;
+    let lastInput = -1e9, lastWheel = -1e9, lastMag = 0, prevMag = 0;
+    const ease = (t: number) => (t < 0.5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2); // quart in-out
+    const glide = (i: number, duration: number) => {
+      at = i;
+      const y = stepY(i);
+      if (Math.abs(lenis!.scroll - y) < 2) { moving = false; return; } // already there: no tween, so no onComplete
+      moving = true;
+      gsap.delayedCall(duration + 0.25, () => { moving = false; }); // safety net if the tween is interrupted
+      lenis!.scrollTo(y, { force: true, lock: true, duration, easing: ease, onComplete: () => { moving = false; } });
+    };
+    const lock = (i: number) => {
+      if (!lenis || locked) return;
+      locked = true; lenis.stop(); glide(i, 0.6);
+    };
+    const release = (dir: number) => {
+      if (!lenis) return;
+      locked = false; moving = false; lenis.start();
+      // Carry on to the next section (or back up past the start) instead of leaving the page stuck at the edge.
+      lenis.scrollTo(dir > 0 ? st.end + innerHeight * 0.75 : st.start - innerHeight * 0.75, { duration: 1.2, lock: true });
+    };
+    const step = (dir: number) => {
+      if (moving) return;
+      const t = at + dir;
+      if (t < 0 || t >= n) release(dir);
+      else glide(t, 0.9);
+    };
+    function onToggle(active: boolean, dir: number) {
+      if (!lenis) return;
+      // Caught only when the user scrolled in themselves; jumps from links or the scrollbar pass straight through.
+      if (active && performance.now() - lastInput < 1500) lock(dir > 0 ? 0 : n - 1);
+      if (!active && locked && !moving) { locked = false; lenis.start(); }
+    }
+
+    const onWheel = (e: WheelEvent) => {
+      const now = performance.now();
+      lastInput = now;
+      if (!lenis || e.ctrlKey) return; // ctrl + wheel is pinch-zoom
+      if (!locked) {
+        if (st.isActive) { e.preventDefault(); lock(nearest()); }
+        return;
+      }
+      e.preventDefault();
+      const mag = Math.abs(e.deltaY);
+      if (mag < 2) return;
+      // A new gesture is a wheel event after a pause, or a sharp rise while the last swipe's inertia was fading.
+      // Everything else is the tail of the swipe that already moved a step, so it is ignored.
+      const fresh = now - lastWheel > 180 || (prevMag >= lastMag && mag > Math.max(lastMag * 2, 20));
+      lastWheel = now; prevMag = lastMag; lastMag = mag;
+      if (fresh) step(Math.sign(e.deltaY));
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (!locked) { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' '].includes(e.key)) lastInput = performance.now(); return; }
+      if ((e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]')) return;
+      const k = e.key === ' ' ? (e.shiftKey ? 'PageUp' : 'PageDown') : e.key;
+      const dir = k === 'ArrowDown' || k === 'PageDown' ? 1 : k === 'ArrowUp' || k === 'PageUp' ? -1 : 0;
+      if (dir) { e.preventDefault(); if (!e.repeat || !moving) step(dir); return; }
+      if (k === 'Home' || k === 'End') { locked = false; moving = false; lenis!.start(); }
+    };
+    if (lenis) {
+      window.addEventListener('wheel', onWheel, { passive: false, capture: true });
+      window.addEventListener('keydown', onKey);
+    }
 
     // Keyboard: tabbing to a service scrolls the page to its step, so it is the one on screen.
     const onFocus = (e: FocusEvent) => {
       const i = items.findIndex((el) => el.contains(e.target as Node));
       if (i < 0) return;
-      const p = (i + 0.5) / n;
-      window.scrollTo({ top: st.start + p * (st.end - st.start), behavior: 'instant' as ScrollBehavior });
-      progressTo(p);
+      at = i;
+      if (lenis) lenis.scrollTo(stepY(i), { immediate: true, force: true });
+      else window.scrollTo({ top: stepY(i), behavior: 'instant' as ScrollBehavior });
+      progressTo(i / (n - 1));
     };
     sec.addEventListener('focusin', onFocus);
 
     return () => {
       sec.removeEventListener('focusin', onFocus);
+      window.removeEventListener('wheel', onWheel, { capture: true });
+      window.removeEventListener('keydown', onKey);
+      if (locked) lenis?.start();
+      hint?.classList.remove('is-last');
       sec.classList.remove('is-dial');
       panel.classList.remove('tone-ink');
       majors.forEach((t) => t.classList.remove('is-on'));
