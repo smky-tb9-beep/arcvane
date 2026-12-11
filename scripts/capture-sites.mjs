@@ -1,52 +1,97 @@
-// Captures cover, gallery and mobile screenshots of live client sites into src/assets/work/<slug>.
-// Usage: node scripts/capture-sites.mjs
+// Captures 4K section screenshots and full-page scrolls of live client sites into src/assets/work/<slug>.
+//   cover.jpg          hero, 3840×2160 (1920×1080 at 2×)
+//   shot-1..3.jpg      the page's own <section>s, each aligned to the top of the frame, 3840×2160
+//   full.jpg           whole desktop page, 1920 wide (capped at 8000 px: GPU texture limit)
+//   mobile.jpg         phone hero, 1170×2532 (390×844 at 3×)
+//   mobile-full.jpg    whole phone page, 780 wide (capped at 8000 px)
+// Usage: node scripts/capture-sites.mjs [slug]
 import { chromium } from '@playwright/test';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 
 const sites = [
+  { slug: 'smk-residence', url: 'https://smky-tb9-beep.github.io/smk-residence/' },
   { slug: 'nasir-polyclinic', url: 'https://nasirpolyclinic.com/en/' },
   { slug: 'learnisium-hub', url: 'https://learnisiumhub.com/' },
   { slug: 'minsa-organic', url: 'https://minsaorganic.com/' },
+  { slug: 'all-age-care', url: 'https://www.allagecare.com/' },
 ];
+const MAX_TALL = 8000; // WebGPU's default max texture size is 8192
+const JPEG = { type: 'jpeg', quality: 88, timeout: 180_000 }; // WebGL-heavy pages (SMK) render slowly at 4K
 
 // Closes campaign/cookie popups so they don't cover the screenshot.
 const dismiss = async (page) => {
   await page.keyboard.press('Escape').catch(() => {});
-  for (const sel of ['[aria-label*="close" i]', 'button:has-text("×")', '.modal .close', '[data-dismiss="modal"]']) {
+  for (const sel of ['[aria-label*="close" i]', 'button:has-text("×")', '.modal .close', '[data-dismiss="modal"]', 'button:has-text("Accept")']) {
     const el = page.locator(sel).first();
     if (await el.isVisible().catch(() => false)) await el.click({ timeout: 2000 }).catch(() => {});
   }
   await page.waitForTimeout(800);
 };
 
+// Load the page and scroll through once so lazy images and reveal animations have run.
+const open = async (page, url) => {
+  await page.goto(url, { waitUntil: 'networkidle', timeout: 90_000 }).catch(() => {});
+  await page.waitForTimeout(3500);
+  await dismiss(page);
+  const h = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y < h; y += 500) { await page.evaluate((y) => scrollTo(0, y), y); await page.waitForTimeout(220); }
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(1800);
+};
+
+// Tops of the page's top-level sections (not nested in another section), tall enough to fill a frame.
+// Shifted up by the sticky header's height so it doesn't cover the section's heading.
+const sectionTops = (page) => page.evaluate(() => {
+  const header = [...document.querySelectorAll('body *')]
+    .filter((el) => ['fixed', 'sticky'].includes(getComputedStyle(el).position) && el.getBoundingClientRect().top <= 1 && el.getBoundingClientRect().width > innerWidth * 0.5)
+    .reduce((m, el) => Math.max(m, el.getBoundingClientRect().bottom), 0);
+  const all = [...document.querySelectorAll('section, main > div, [class*="section"]')];
+  const tops = all
+    .filter((el) => !el.parentElement?.closest('section') && el.getBoundingClientRect().height >= 380)
+    .map((el) => Math.round(el.getBoundingClientRect().top + scrollY))
+    .filter((y) => y > 200)
+    .sort((a, b) => a - b);
+  return tops.filter((y, i) => i === 0 || y - tops[i - 1] > 500).map((y) => Math.max(0, y - header - 12)); // skip near-duplicates
+});
+
+// Pick n evenly spread items.
+const spread = (arr, n) => (arr.length <= n ? arr : Array.from({ length: n }, (_, i) => arr[Math.round((i * (arr.length - 1)) / (n - 1))]));
+
 const only = process.argv[2];
-const browser = await chromium.launch({ channel: 'chrome' });
+const args = ['--ignore-gpu-blocklist', '--enable-gpu-rasterization'];
+const browser = await chromium.launch({ channel: 'chrome', args }).catch(() => chromium.launch({ args }));
 for (const s of sites.filter((x) => !only || x.slug === only)) {
   const dir = `src/assets/work/${s.slug}`;
   await mkdir(dir, { recursive: true });
-  const desk = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
-  await desk.goto(s.url, { waitUntil: 'networkidle', timeout: 60_000 }).catch(() => {});
-  await desk.waitForTimeout(3000);
-  await dismiss(desk);
-  // Scroll through once so lazy images and reveal animations load.
-  const h = await desk.evaluate(() => document.documentElement.scrollHeight);
-  for (let y = 0; y < h; y += 600) { await desk.evaluate((y) => scrollTo(0, y), y); await desk.waitForTimeout(250); }
-  await desk.evaluate(() => scrollTo(0, 0)); await desk.waitForTimeout(1500);
-  await desk.screenshot({ path: `${dir}/cover.jpg`, type: 'jpeg', quality: 82 });
-  for (const [i, f] of [0.3, 0.6].entries()) {
-    await desk.evaluate((f) => scrollTo(0, document.documentElement.scrollHeight * f), f);
-    await desk.waitForTimeout(1500);
-    await desk.screenshot({ path: `${dir}/shot-${i + 1}.jpg`, type: 'jpeg', quality: 82 });
+
+  const desk = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 });
+  await open(desk, s.url);
+  await desk.screenshot({ path: `${dir}/cover.jpg`, ...JPEG });
+  const tops = spread(await sectionTops(desk), 3);
+  for (const [i, y] of tops.entries()) {
+    await desk.evaluate((y) => scrollTo(0, y), y);
+    await desk.waitForTimeout(1600);
+    await desk.screenshot({ path: `${dir}/shot-${i + 1}.jpg`, ...JPEG });
   }
-  const text = await desk.evaluate(() => document.title + '\n' + (document.querySelector('meta[name=description]')?.content ?? '') + '\n' + document.body.innerText);
-  await writeFile(`${process.env.SP}/${s.slug}.txt`, text);
   await desk.close();
-  const mob = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  await mob.goto(s.url, { waitUntil: 'networkidle', timeout: 60_000 }).catch(() => {});
-  await mob.waitForTimeout(3000);
-  await dismiss(mob);
-  await mob.screenshot({ path: `${dir}/mobile.jpg`, type: 'jpeg', quality: 82 });
+
+  const tall = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+  await open(tall, s.url);
+  const th = await tall.evaluate(() => document.documentElement.scrollHeight);
+  await tall.screenshot({ path: `${dir}/full.jpg`, fullPage: true, clip: { x: 0, y: 0, width: 1920, height: Math.min(th, MAX_TALL) }, ...JPEG });
+  await tall.close();
+
+  const mob = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  await open(mob, s.url);
+  await mob.screenshot({ path: `${dir}/mobile.jpg`, ...JPEG });
   await mob.close();
-  console.log('done', s.slug);
+
+  const mobTall = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await open(mobTall, s.url);
+  const mh = await mobTall.evaluate(() => document.documentElement.scrollHeight);
+  await mobTall.screenshot({ path: `${dir}/mobile-full.jpg`, fullPage: true, clip: { x: 0, y: 0, width: 390, height: Math.min(mh, MAX_TALL / 2) }, ...JPEG });
+  await mobTall.close();
+
+  console.log('done', s.slug, `${tops.length} sections`);
 }
 await browser.close();

@@ -37,7 +37,7 @@ const ld = workJsonLd(ctx, { title: d.title, client: d.client, year: d.year, slu
     </header>
 
     <figure class="container cs__cover" data-reveal="fade">
-      <Image src={d.cover} alt={`${d.title} — home page`} widths={[800, 1400, 2000]} sizes="(max-width: 1680px) 96vw, 1640px" loading="eager" class="cs__img" />
+      <Image src={d.cover} alt={`${d.title} — home page`} widths={[800, 1400, 2000, 2800, 3600]} sizes="(max-width: 1680px) 96vw, 1640px" quality={90} loading="eager" class="cs__img" />
     </figure>
 
     <section class="section container split">
@@ -63,7 +63,7 @@ const ld = workJsonLd(ctx, { title: d.title, client: d.client, year: d.year, slu
     <section class="container cs__gallery" aria-label="Gallery">
       {d.gallery.map((img, i) => (
         <figure class="cs__shot" data-reveal="fade">
-          <Image src={img} alt={`${d.title} — screen ${i + 1}`} widths={[600, 1000, 1600]} sizes="(max-width: 760px) 96vw, 48vw" loading="lazy" class="cs__img" />
+          <Image src={img} alt={`${d.title} — screen ${i + 1}`} widths={[600, 1000, 1600, 2400]} sizes="(max-width: 760px) 96vw, 48vw" quality={90} loading="lazy" class="cs__img" />
         </figure>
       ))}
     </section>

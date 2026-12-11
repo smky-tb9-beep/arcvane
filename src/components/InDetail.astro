@@ -4,7 +4,7 @@ import { getAllWork } from '../lib/work';
 import { withBase } from '../lib/url';
 import { services } from '../data/services';
 
-// Every gallery screenshot from every project, hung one after another on a line.
+// Every gallery screenshot from every project, hung on a line (shuffled on each visit, in the script).
 const work = await getAllWork();
 const svcName = (slug: string) => services.find((s) => s.slug === slug)?.short ?? slug;
 // Desktop-shaped screens only: tall phone screenshots don't fit a landscape print.
@@ -40,7 +40,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
         {shots.map((s) => (
           <li class="print">
             <a class="shot" href={withBase(`/work/${s.slug}`)} data-cursor="View" data-title={s.title} data-meta={s.meta} data-summary={s.summary}>
-              <Image src={s.img} alt={`${s.title} — screen ${s.i + 1}`} widths={[640, 1280]} sizes="(max-width: 760px) 45vw, 30vw" class="line__img" loading="lazy" draggable="false" />
+              <Image src={s.img} alt={`${s.title} — screen ${s.i + 1}`} widths={[640, 1280, 1920]} sizes="(max-width: 760px) 45vw, 30vw" quality={90} class="line__img" loading="lazy" draggable="false" />
               <span class="shot__cap label">{s.title}{s.concept && ' · Concept'}</span>
             </a>
           </li>
@@ -71,8 +71,23 @@ const pad = (n: number) => String(n).padStart(2, '0');
     return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
   };
 
+  /** Shuffle the prints on every visit, then nudge apart any two neighbours from the same project. */
+  const shuffleLine = (line: HTMLElement) => {
+    const items = [...line.children] as HTMLElement[];
+    for (let i = items.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
+    const slug = (el: HTMLElement) => el.querySelector<HTMLAnchorElement>('a')?.getAttribute('href');
+    for (let i = 1; i < items.length; i++) {
+      if (slug(items[i]) !== slug(items[i - 1])) continue;
+      const k = items.findIndex((x, j) => j > i && slug(x) !== slug(items[i - 1]));
+      if (k > 0) [items[i], items[k]] = [items[k], items[i]];
+    }
+    line.append(...items);
+  };
+
   onPage(() => {
     const sec = document.querySelector<HTMLElement>('.indetail');
+    const rail = sec?.querySelector<HTMLElement>('.indetail__line');
+    if (rail) shuffleLine(rail); // before anything reads the order, so the grid fallback is shuffled too
     if (!sec || getPrefs().reducedMotion || !matchMedia('(min-width: 761px)').matches) return;
 
     const stage = sec.querySelector<HTMLElement>('.indetail__stage')!;

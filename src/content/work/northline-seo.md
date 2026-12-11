@@ -12,6 +12,6 @@ challenge: Good local businesses stay invisible when their site is slow and thei
 solution: A studio concept covering a technical audit, a rebuilt fast site, local search setup and a monthly content plan with clear reporting.
 metrics: []
 featured: true
-order: 6
+order: 7
 placeholder: true
 ---

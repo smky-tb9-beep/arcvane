@@ -15,6 +15,9 @@ export const workSchema = <T extends z.ZodType>(image: () => T) =>
     url: z.url().optional(),
     cover: image(),
     gallery: z.array(image()),
+    /** Whole-page captures (desktop, phone) that the 3D showroom screens scroll through on hover. */
+    full: image().optional(),
+    mobileFull: image().optional(),
     summary: z.string(),
     challenge: z.string(),
     solution: z.string(),

@@ -1,19 +1,49 @@
 ---
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import { getAllWork } from '../lib/work';
 import { withBase } from '../lib/url';
+import { getService } from '../data/services';
 
-// DesignCube-style wall of device mockups: three tilted rows of 5 tiles, filled from every
-// project's cover and gallery, drifting in opposite directions on scroll.
+// Each project is a staged "set" for the 3D showroom: a hero device plus companions, chosen per project.
+// phone/tablet need a portrait (mobile) screenshot: a hero falls back to a laptop, a companion is dropped.
+const SETS: Record<string, readonly string[]> = {
+  'learnisium-hub': ['tv', 'phone'],
+  'all-age-care': ['desktop', 'phone'],
+  'minsa-organic': ['laptop', 'phone'],
+  'smk-residence': ['tablet', 'phone'],
+  'nasir-polyclinic': ['tv', 'phone'],
+  'lumen-assist': ['laptop', 'watch'],
+  'northline-seo': ['monitor', 'watch'],
+  'pulse-social': ['desktop'],
+};
+// projects added later cycle through these
+const FALLBACK_SETS = [['laptop', 'phone'], ['monitor'], ['tv'], ['desktop', 'phone']] as const;
+// CSS fallback (phones, reduced motion, no GPU): one device per project at these rest rotations.
+const CSS_REST = { monitor: [-4, -18, 0], phone: [-2, -22, 4], laptop: [-26, -26, 0], tablet: [4, -20, -4] } as const;
+const url = async (src: ImageMetadata, width: number) => (await getImage({ src, width, format: 'webp', quality: 90 })).src;
+
 const work = await getAllWork();
-const pool = work.flatMap((w) => [w.data.cover, ...w.data.gallery].map((img) => ({ img, slug: w.id, title: w.data.title })));
-const PER_ROW = 5;
-const rows = [0, 1, 2].map((r) =>
-  Array.from({ length: PER_ROW }, (_, i) => {
-    const item = pool[(r * PER_ROW + i * 2 + r) % pool.length];
-    return { ...item, device: (i + r) % 3 === 0 ? 'tablet' : 'laptop' };
-  }),
-);
+const cards = await Promise.all(work.map(async (w, i) => {
+  const portrait = w.data.gallery.find((g) => g.height > g.width);
+  const needsPortrait = (k: string) => k === 'phone' || k === 'tablet';
+  const [want, ...extras] = SETS[w.id] ?? FALLBACK_SETS[i % FALLBACK_SETS.length];
+  const hero = needsPortrait(want) && !portrait ? 'laptop' : want;
+  const set = [hero, ...extras.filter((k) => !needsPortrait(k) || portrait)];
+  const device = hero === 'desktop' || hero === 'tv' ? 'monitor' : hero;
+  const img = needsPortrait(device) && portrait ? portrait : w.data.cover;
+  const [rx, ry, rz] = CSS_REST[device as keyof typeof CSS_REST];
+  const landscape = [w.data.cover, ...w.data.gallery.filter((g) => g.width >= g.height)];
+  const shots = await Promise.all(landscape.map((g) => url(g, 2400)));
+  const mobile = portrait ? await url(portrait, 1170) : '';
+  const full = w.data.full ? await url(w.data.full, 1600) : '';
+  const mobileFull = w.data.mobileFull ? await url(w.data.mobileFull, 780) : '';
+  // results callouts: the project's metrics, or its services for concepts without numbers yet
+  const callouts = w.data.metrics.length
+    ? w.data.metrics.map((m) => ({ value: m.value, label: m.label }))
+    : w.data.services.slice(0, 3).map((sv) => ({ value: getService(sv)?.short ?? sv, label: 'Service' }));
+  return { w, device, img, rx, ry, rz, set: set.join(','), shots: JSON.stringify(shots), mobile, full, mobileFull, callouts };
+}));
+const pad = (n: number) => String(n).padStart(2, '0');
 ---
 <section class="section work" data-section="selected-work" data-tone="ink" aria-labelledby="work-title">
   <div class="container work__head">
@@ -21,22 +51,59 @@ const rows = [0, 1, 2].map((r) =>
     <a class="work__all" href={withBase('/work')} data-magnetic>All projects</a>
   </div>
 
-  <div class="mosaic" data-mosaic>
-    <div class="mosaic__plane">
-      {rows.map((row, r) => (
-        <div class="mosaic__row" data-dir={r % 2 === 0 ? -1 : 1}>
-          {row.map((t) => (
-            <a class:list={['tile', `tile--${t.device}`]} href={withBase(`/work/${t.slug}`)} data-cursor="View" aria-label={`${t.title} case study`}>
-              <span class="tile__screen">
-                <Image src={t.img} alt="" widths={[400, 640]} sizes="(max-width: 760px) 45vw, 22vw" loading="lazy" class="tile__img" />
-              </span>
-              {t.device === 'laptop' && <span class="tile__base" aria-hidden="true"></span>}
-            </a>
+  <div class="devices" data-devices>
+    <div class="container devices__info" aria-hidden="true">
+      <p class="devices__count"><span data-count>01</span> / {pad(cards.length)}</p>
+      {cards.map(({ w }, i) => (
+        <div class="info">
+          <span class="info__num">{pad(i + 1)}</span>
+          <h3 class="info__title">{w.data.title}</h3>
+          <p class="info__meta">{w.data.client} · {w.data.year}</p>
+          <p class="info__sum">{w.data.summary}</p>
+          <a class="info__link" href={withBase(`/work/${w.id}`)} tabindex="-1">View case study →</a>
+        </div>
+      ))}
+    </div>
+
+    <div class="devices__callouts" aria-hidden="true">
+      {cards.map(({ callouts }) => (
+        <div class="callouts">
+          {callouts.map((c) => (
+            <div class="callout"><strong class="callout__value">{c.value}</strong><span class="callout__label">{c.label}</span></div>
           ))}
         </div>
       ))}
     </div>
-    <div class="mosaic__fade" aria-hidden="true"></div>
+
+    <div class="container devices__finale">
+      <p class="finale__title">Every screen,<br />built to perform.</p>
+      <a class="info__link" href={withBase('/work')}>All projects →</a>
+    </div>
+
+    <div class="devices__scene">
+      {cards.map(({ w, device, img, rx, ry, rz, set, shots, mobile, full, mobileFull }) => (
+        <a class:list={['tile', `tile--${device}`]} data-set={set} data-shots={shots} data-mobile={mobile} data-full={full} data-mobile-full={mobileFull} data-title={w.data.title} href={withBase(`/work/${w.id}`)} data-cursor="View" aria-label={`${w.data.title} case study`}>
+          <span class="d3">
+            <span class="d3__body" data-rx={rx} data-ry={ry} data-rz={rz} style={`transform:rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg)`}>
+              <span class:list={['slab', device === 'laptop' && 'd3__lid']}>
+                <span class="slab__e slab__e--t"></span><span class="slab__e slab__e--b"></span>
+                <span class="slab__e slab__e--l"></span><span class="slab__e slab__e--r"></span>
+                <span class="slab__back"></span>
+                <span class="tile__screen">
+                  <Image src={img} alt="" widths={[400, 800, 1200, 1800]} sizes="(max-width: 760px) 80vw, 48vw" quality={90} loading="lazy" class="tile__img" />
+                  {device === 'phone' && <span class="d3__notch"></span>}
+                  <span class="tile__glare"></span>
+                </span>
+              </span>
+              {device === 'laptop' && <span class="d3__deck"><span class="d3__kb"></span><span class="d3__pad"></span></span>}
+              {device === 'monitor' && <span class="d3__neck"></span><span class="d3__foot"></span>}
+            </span>
+          </span>
+          <span class="tile__shadow" aria-hidden="true"></span>
+          <span class="tile__label" aria-hidden="true">{w.data.title}<em>{w.data.client}</em></span>
+        </a>
+      ))}
+    </div>
   </div>
 </section>
 
@@ -45,19 +112,200 @@ const rows = [0, 1, 2].map((r) =>
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { onPage } from '../scripts/motion/transitions';
   import { getPrefs } from '../scripts/motion/prefs';
+  import { getTier } from '../scripts/gl/quality';
+  import { createLoop } from '../scripts/gl/loop';
   gsap.registerPlugin(ScrollTrigger);
 
   onPage(() => {
-    const m = document.querySelector<HTMLElement>('[data-mosaic]');
-    if (!m || getPrefs().reducedMotion) return;
-    const ctx = gsap.context(() => {
-      m.querySelectorAll<HTMLElement>('.mosaic__row').forEach((row) => {
-        const dir = Number(row.dataset.dir);
-        gsap.fromTo(row, { xPercent: dir * -6 }, { xPercent: dir * 6, ease: 'none', scrollTrigger: { trigger: m, start: 'top bottom', end: 'bottom top', scrub: 0.6 } });
-      });
-      gsap.fromTo(m.querySelector('.mosaic__plane'), { rotateX: 32, scale: 0.92 }, { rotateX: 14, scale: 1, ease: 'none', scrollTrigger: { trigger: m, start: 'top bottom', end: 'center center', scrub: 0.6 } });
+    const stage = document.querySelector<HTMLElement>('[data-devices]');
+    if (!stage || getPrefs().reducedMotion) return;
+    const tiles = [...stage.querySelectorAll<HTMLElement>('.tile')];
+    const bodies = tiles.map((t) => t.querySelector<HTMLElement>('.d3__body')!);
+    const infos = [...stage.querySelectorAll<HTMLElement>('.info')];
+    const count = stage.querySelector<HTMLElement>('[data-count]')!;
+    const calloutSets = [...stage.querySelectorAll<HTMLElement>('.callouts')];
+    const rest = (b: HTMLElement) => ({ rotateX: +b.dataset.rx!, rotateY: +b.dataset.ry!, rotateZ: +b.dataset.rz! });
+    const n = tiles.length;
+    const mm = gsap.matchMedia();
+
+    // Idle life: every device floats and sways; its floor shadow breathes with it.
+    tiles.forEach((t, i) => {
+      const f = { duration: 2.6 + (i % 3) * 0.4, repeat: -1, yoyo: true, ease: 'sine.inOut', delay: i * 0.3 };
+      gsap.to(t.querySelector('.d3'), { y: -16, rotateZ: i % 2 ? 1.2 : -1.2, rotateY: i % 2 ? -3 : 3, ...f });
+      gsap.to(t.querySelector('.tile__shadow'), { scaleX: 0.8, scaleY: 0.8, ...f });
     });
-    return () => ctx.revert();
+
+    // Desktop: the stage pins and shows one device at a time. Each flies in from deep space, turns while you read,
+    // then flies past the camera as the next arrives. Visibility, not opacity: opacity < 1 flattens preserve-3d.
+    mm.add('(min-width: 761px)', () => {
+      stage.classList.add('is-show');
+      bodies.forEach((b) => gsap.set(b, { ...rest(b), z: 0, x: 0, y: 0 }));
+      gsap.set(tiles.slice(1), { visibility: 'hidden' });
+      gsap.set(infos.slice(1), { autoAlpha: 0 });
+
+      // The scene leans toward the pointer.
+      const scene = stage.querySelector<HTMLElement>('.devices__scene')!;
+      const ry = gsap.quickTo(scene, 'rotationY', { duration: 1.2, ease: 'power3.out' });
+      const rx = gsap.quickTo(scene, 'rotationX', { duration: 1.2, ease: 'power3.out' });
+      const onMove = (e: PointerEvent) => { ry((e.clientX / innerWidth - 0.5) * 16); rx((e.clientY / innerHeight - 0.5) * -10); };
+      addEventListener('pointermove', onMove);
+
+      // the counter follows the scrubbed timeline itself, so it never lags behind the device on stage
+      const tl = gsap.timeline({
+        onUpdate: () => { count.textContent = String(Math.min(n, Math.floor(tl.time()) + 1)).padStart(2, '0'); },
+        scrollTrigger: {
+          // 1.6 screens of scroll per project, so entrances and exits play out slowly rather than on a single wheel flick
+          trigger: stage, start: 'top top', end: () => `+=${innerHeight * 1.6 * (n + 1.2)}`, pin: true, scrub: 1.6, anticipatePin: 1, refreshPriority: 2,
+        },
+      });
+      tiles.forEach((t, i) => {
+        const b = bodies[i], r = rest(b), s = r.rotateY < 0 ? 1 : -1;
+        const lid = t.querySelector('.d3__lid');
+        const shadow = t.querySelector('.tile__shadow');
+        // Glass glare sweeps across the screen as the device turns.
+        tl.fromTo(t.querySelector('.tile__glare'), { '--glare': '130%' }, { '--glare': '-30%', duration: 1.25, ease: 'none' }, i);
+        if (i > 0) {
+          tl.set(t, { visibility: 'visible' }, i)
+            .fromTo(b, { z: -1600, y: 260, rotateX: r.rotateX + 35, rotateY: r.rotateY + s * 80, rotateZ: r.rotateZ - s * 12 }, { ...r, z: 0, y: 0, duration: 0.45, ease: 'power3.out' }, i)
+            .from(shadow, { autoAlpha: 0, duration: 0.4 }, i + 0.1)
+            .fromTo(infos[i], { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.3 }, i + 0.15);
+        }
+        if (lid) tl.fromTo(lid, { rotateX: -90 }, { rotateX: 10, duration: 0.35, ease: 'power2.out' }, i + (i ? 0.25 : 0));
+        tl.to(b, { rotateY: r.rotateY + s * 14, duration: 0.4, ease: 'none' }, i + 0.45);
+        if (i < n - 1) {
+          tl.to(b, { z: 700, y: -420, rotateY: r.rotateY - s * 50, rotateX: r.rotateX - 25, duration: 0.4, ease: 'power2.in' }, i + 0.85)
+            .to(infos[i], { autoAlpha: 0, y: -40, duration: 0.2 }, i + 0.85)
+            .to(shadow, { autoAlpha: 0, duration: 0.2 }, i + 0.85)
+            .set(t, { visibility: 'hidden' }, i + 1.25);
+        }
+      });
+      // Results callouts float in beside each device once it has settled, and leave before it does.
+      calloutSets.forEach((c, i) => {
+        const cards = c.querySelectorAll('.callout');
+        tl.fromTo(cards, { autoAlpha: 0, y: 24, scale: 0.92 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.25, stagger: 0.07, ease: 'back.out(1.6)' }, i + 0.35)
+          .to(cards, { autoAlpha: 0, y: -16, duration: 0.15, stagger: 0.03 }, i < n - 1 ? i + 0.82 : n + 0.05);
+      });
+
+      // Finale: the last project's text gives way to a closing line while the 3D sets gather into a line-up.
+      tl.to([infos[n - 1], count.parentElement], { autoAlpha: 0, y: -40, duration: 0.25 }, n + 0.05)
+        .fromTo(stage.querySelector('.devices__finale'), { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.35 }, n + 0.3)
+        .to({}, { duration: 0.4 }, n + 0.8);
+
+      // Real 3D showroom (three.js) on capable GPUs, loaded as the section nears; the CSS devices stay as fallback.
+      let dead = false, glOff = () => {};
+      const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); mountGL(); } }, { rootMargin: '100% 0px' });
+      io.observe(stage);
+      const mountGL = async () => {
+        const tier = await getTier();
+        if (dead || tier === 'static') return;
+        const canvas = document.createElement('canvas');
+        canvas.className = 'devices__gl';
+        canvas.setAttribute('aria-hidden', 'true');
+        canvas.dataset.cursor = 'View';
+        stage.prepend(canvas);
+        let room: import('../scripts/gl/showroom').Showroom;
+        try {
+          const { createShowroom } = await import('../scripts/gl/showroom');
+          room = await createShowroom(canvas, tier, tiles.map((t) => ({
+            set: t.dataset.set!.split(',') as import('../scripts/gl/showroom').Kind[],
+            shots: JSON.parse(t.dataset.shots!) as string[],
+            mobile: t.dataset.mobile ?? '',
+            full: t.dataset.full ?? '',
+            mobileFull: t.dataset.mobileFull ?? '',
+            title: t.dataset.title ?? '',
+          })));
+        } catch (err) { canvas.remove(); console.warn('[work] 3D disabled:', err); return; }
+        if (dead) { room.dispose(); canvas.remove(); return; }
+        stage.classList.add('has-gl');
+        const move = (e: PointerEvent) => room.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
+        const resize = () => room.resize();
+        const activeIdx = () => Math.min(n - 1, Math.max(0, Math.floor(tl.time())));
+
+        // Pointer on the canvas: over the screen → explore (scrolls the whole page), over the device → drag to spin,
+        // a click (no drag) flies the camera into the screen and opens the case study.
+        let label = 'View', down: { x: number; y: number; moved: boolean } | null = null, zooming = false;
+        const setLabel = (next: string) => {
+          if (next === label) return;
+          label = next;
+          if (next) canvas.dataset.cursor = next; else delete canvas.dataset.cursor;
+          canvas.style.cursor = next === 'Drag' ? (down ? 'grabbing' : 'grab') : next ? 'pointer' : '';
+          canvas.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); // the custom cursor reads its label on pointerover
+        };
+        const onCanvasMove = (e: PointerEvent) => {
+          if (zooming) return;
+          if (down) {
+            const dx = e.clientX - down.x, dy = e.clientY - down.y;
+            if (Math.abs(dx) + Math.abs(dy) > 6) down.moved = true;
+            if (down.moved) { room.drag(e.movementX, e.movementY); setLabel('Drag'); }
+            return;
+          }
+          const r = canvas.getBoundingClientRect();
+          const over = room.hover(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+          setLabel(over === 'screen' ? 'Explore' : over === 'device' ? 'Drag' : '');
+        };
+        const onDown = (e: PointerEvent) => {
+          if (zooming || !label) return;
+          down = { x: e.clientX, y: e.clientY, moved: false };
+          canvas.setPointerCapture(e.pointerId);
+        };
+        const onUp = async () => {
+          const d = down;
+          down = null;
+          room.release();
+          if (!d || d.moved || zooming || tl.time() > n) return;
+          zooming = true;
+          setLabel('');
+          const i = activeIdx();
+          await room.zoom();
+          // the info link has no image inside, so the page change uses the regular transition, not the card morph
+          infos[i].querySelector<HTMLAnchorElement>('a')!.click();
+          setTimeout(() => { room.resetZoom(); zooming = false; }, 2500); // if navigation was cancelled, come back
+        };
+        const onLeave = () => { room.hover(NaN, NaN); if (!down) setLabel('View'); };
+        canvas.addEventListener('pointermove', onCanvasMove);
+        canvas.addEventListener('pointerdown', onDown);
+        canvas.addEventListener('pointerup', onUp);
+        canvas.addEventListener('pointercancel', onUp);
+        canvas.addEventListener('pointerleave', onLeave);
+        addEventListener('pointermove', move);
+        addEventListener('resize', resize);
+        stage.classList.add('has-anchors');
+        let glow = '';
+        const MathClamp = (v: number) => Math.min(1, Math.max(0, v));
+        const loop = createLoop(stage, (dt, t) => {
+          // before the pin, time runs negative as the stage rises into view, so the first set can make its entrance
+          room.setTime(tl.time() - MathClamp(stage.getBoundingClientRect().top / innerHeight) * 0.8);
+          room.render(dt, t);
+          // pin the active project's callouts around its screen: top-right, then two down the left edge
+          const pts = room.anchors(), set = calloutSets[activeIdx()];
+          if (set && pts.length) set.querySelectorAll<HTMLElement>('.callout').forEach((c, k) => {
+            const p = pts[k];
+            if (!p) return;
+            const x = k === 0 ? p.x + 28 : p.x - c.offsetWidth - 28;
+            const y = k === 0 ? p.y + 8 : p.y - c.offsetHeight / 2;
+            c.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
+          });
+          const g = room.glow(); // the page glow and accents follow the scene's brand light
+          if (g !== glow) stage.style.setProperty('--glow', (glow = g));
+        });
+        loop.start();
+        glOff = () => {
+          loop.dispose(); room.dispose(); canvas.remove(); stage.classList.remove('has-gl', 'has-anchors'); stage.style.removeProperty('--glow');
+          removeEventListener('pointermove', move); removeEventListener('resize', resize);
+        };
+      };
+
+      return () => { dead = true; io.disconnect(); glOff(); stage.classList.remove('is-show'); removeEventListener('pointermove', onMove); };
+    });
+
+    // Phones: devices stack and each turns in 3D as it scrolls past.
+    mm.add('(max-width: 760px)', () => {
+      bodies.forEach((b) => {
+        const r = rest(b);
+        gsap.fromTo(b, { ...r, rotateY: r.rotateY - 40, rotateX: r.rotateX + 20 }, { ...r, rotateY: r.rotateY + 15, ease: 'none', scrollTrigger: { trigger: b, start: 'top bottom', end: 'bottom top', scrub: 0.6 } });
+      });
+    });
+    return () => { mm.revert(); gsap.killTweensOf(stage.querySelectorAll('.d3, .tile__shadow')); };
   });
 </script>
 
@@ -68,22 +316,113 @@ const rows = [0, 1, 2].map((r) =>
   .work__all { padding: 14px 30px; border-radius: 999px; border: 1px solid var(--c-accent); color: var(--c-ink); white-space: nowrap; transition: background 0.3s, color 0.3s; }
   .work__all:hover { background: var(--c-accent); color: var(--c-on-accent); }
 
-  .mosaic { position: relative; margin-top: clamp(48px, 7vw, 100px); perspective: 1600px; }
-  .mosaic__plane { transform: rotateX(14deg); transform-origin: 50% 0%; transform-style: preserve-3d; display: flex; flex-direction: column; gap: clamp(10px, 1.2vw, 18px); }
-  .mosaic__row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(10px, 1.2vw, 18px); width: 118%; margin-left: -9%; transform: translateX(0); }
-  .mosaic__fade { position: absolute; inset: auto 0 0 0; height: 30%; background: linear-gradient(to bottom, transparent, var(--c-bg)); pointer-events: none; }
+  /* Default (phones, reduced motion, no JS): devices stacked down the page with a label each. */
+  .devices { position: relative; perspective: 1800px; padding-block: 64px 24px; }
+  .devices__info, .devices__finale { display: none; }
+  .devices__scene { display: flex; flex-direction: column; align-items: center; gap: 140px; transform-style: preserve-3d; }
 
-  .tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; aspect-ratio: 1 / 0.78; padding: 10% 7%; border-radius: 4px; background: var(--c-tile-bg); transition: transform 0.6s var(--ease-out-expo), filter 0.4s; filter: var(--tile-filter); }
-  .mosaic:hover .tile { filter: var(--tile-filter-dim); }
-  .mosaic .tile:hover, .tile:focus-visible { filter: none; transform: translateZ(60px) scale(1.04); z-index: 2; }
-  .tile__screen { display: block; width: 100%; overflow: hidden; border: 3px solid #1c1c1c; border-radius: 6px; background: #000; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35); }
-  .tile--laptop .tile__screen { aspect-ratio: 16 / 10; border-bottom-width: 6px; }
-  .tile--tablet .tile__screen { aspect-ratio: 4 / 3; width: 78%; border-width: 8px; border-radius: 14px; transform: rotate(-8deg); }
-  .tile__base { display: block; width: 116%; height: 7px; margin-top: -1px; border-radius: 0 0 8px 8px; background: linear-gradient(#3a3a3a, #161616); }
-  :global(.tile__img) { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  /* --u = 1% of the device width; every part is sized from it. */
+  .tile { --size: min(72vw, 620px); --u: calc(var(--size) / 100); --t: calc(var(--u) * 3); --r: calc(var(--u) * 1.6); --frame: #151515; --edge: linear-gradient(90deg, #2c2c2e, #4a4a4d, #2c2c2e);
+    position: relative; width: var(--size); transform-style: preserve-3d; color: var(--c-ink); }
+  .tile--tablet { --size: min(50vw, 380px); }
+  .tile--phone { --size: min(34vw, 240px); }
+  .d3, .d3__body, .slab { display: block; position: relative; transform-style: preserve-3d; }
+  .d3 { transition: scale 0.6s var(--ease-out-expo); }
+  .tile:hover .d3, .tile:focus-visible .d3 { scale: 1.05; } /* `scale`, not transform: GSAP owns .d3's transform */
 
-  @media (max-width: 760px) {
-    .mosaic__row { grid-template-columns: repeat(5, 40vw); width: max-content; margin-left: -30vw; }
-    .mosaic__plane { transform: rotateX(8deg); }
-  }
+  /* Glass: a soft sheen GSAP slides across (--glare) as the device turns, plus a fixed top-left highlight. */
+  .tile__glare { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+    background: linear-gradient(115deg, #0000 35%, rgba(255, 255, 255, 0.22) 47%, rgba(255, 255, 255, 0.05) 52%, #0000 62%) var(--glare, 60%) 0 / 300% 100% no-repeat,
+      linear-gradient(160deg, rgba(255, 255, 255, 0.10), #0000 40%); }
+  /* Soft floor shadow under the device. */
+  .tile__shadow { position: absolute; left: 8%; width: 84%; top: calc(100% + var(--u) * 6); height: calc(var(--u) * 10); border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), #0000); filter: blur(calc(var(--u) * 2)); }
+  .tile--monitor .tile__shadow { top: calc(100% + var(--u) * 9); }
+  .tile--laptop .tile__shadow { top: calc(100% + var(--u) * 22); left: -4%; width: 108%; height: calc(var(--u) * 16); }
+  .tile--phone .tile__shadow, .tile--tablet .tile__shadow { top: calc(100% + var(--u) * 10); height: calc(var(--u) * 14); }
+
+  /* A slab: screen on the front, four edges and a back plate give it real thickness. */
+  .tile__screen { position: relative; display: block; overflow: hidden; background: #000; border: calc(var(--u) * 1.6) solid var(--frame); border-radius: calc(var(--u) * 1.6); }
+  /* absolute so the image's own width can't stretch the device past its aspect ratio */
+  :global(.tile__img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .slab__back { position: absolute; inset: 0; border-radius: var(--r); background: #222; transform: translateZ(calc(var(--t) * -1)); box-shadow: 0 50px 90px rgba(0, 0, 0, 0.5); }
+  .slab__e { position: absolute; background: var(--edge); }
+  /* edges stop where the corner radius (--r) begins, so they don't poke out of rounded corners */
+  .slab__e--t, .slab__e--b { left: var(--r); width: calc(100% - 2 * var(--r)); height: var(--t); }
+  .slab__e--l, .slab__e--r { top: var(--r); height: calc(100% - 2 * var(--r)); width: var(--t); }
+  .slab__e--t { top: 0; transform-origin: top; transform: rotateX(-90deg); }
+  .slab__e--b { bottom: 0; transform-origin: bottom; transform: rotateX(90deg); }
+  .slab__e--l { left: 0; transform-origin: left; transform: rotateY(90deg); }
+  .slab__e--r { right: 0; transform-origin: right; transform: rotateY(-90deg); }
+
+  .tile--monitor .tile__screen { aspect-ratio: 16 / 9; border-bottom-width: calc(var(--u) * 4); }
+  .tile--monitor { --t: calc(var(--u) * 2); --alu: linear-gradient(90deg, #8e8e94, #e4e4e8 45%, #a9a9ae 60%, #7c7c82); }
+  .tile--monitor .tile__screen { border-width: calc(var(--u) * 1) calc(var(--u) * 1) calc(var(--u) * 4.4); border-bottom-color: #1d1d1f; }
+  .tile--monitor .slab__back { background: linear-gradient(135deg, #3a3a3d, #1b1b1d); }
+  .d3__neck { position: absolute; left: 44%; top: 96%; width: 12%; height: calc(var(--u) * 14); background: var(--alu); transform: translateZ(calc(var(--t) * -1.6)); }
+  .d3__foot { position: absolute; left: 32%; top: calc(96% + var(--u) * 14); width: 36%; height: calc(var(--u) * 18); border-radius: calc(var(--u) * 2); background: linear-gradient(#e2e2e6, #9a9aa0); box-shadow: 0 0 0 1px #77777c; transform-origin: top; transform: translateZ(calc(var(--t) * -1.6)) rotateX(90deg) translateY(-50%); }
+
+  .tile--laptop { --t: calc(var(--u) * 1.4); --edge: linear-gradient(90deg, #9a9aa0, #d8d8dc, #9a9aa0); }
+  .tile--laptop .tile__screen { aspect-ratio: 16 / 10; border-radius: calc(var(--u) * 2) calc(var(--u) * 2) 0 0; border-bottom-width: calc(var(--u) * 2.6); }
+  .tile--laptop .slab__back { background: linear-gradient(135deg, #c9c9ce, #8e8e94); }
+  .d3__lid { transform-origin: bottom; transform: rotateX(10deg); }
+  .d3__deck { position: absolute; top: 100%; left: -5%; width: 110%; height: calc(var(--u) * 66); border-radius: 0 0 calc(var(--u) * 3) calc(var(--u) * 3); transform-origin: top; transform: rotateX(90deg); transform-style: preserve-3d;
+    background: linear-gradient(170deg, #e9e9ed, #c4c4c9 45%, #a2a2a8); }
+  /* front lip of the deck, hanging down so the base has thickness */
+  .d3__deck::after { content: ''; position: absolute; left: 2%; top: 100%; width: 96%; height: calc(var(--u) * 1.8); transform-origin: top; transform: rotateX(-90deg); background: linear-gradient(90deg, #77777d, #b8b8be, #77777d); }
+  /* keyboard: a grid of dark keys with metal gaps */
+  .d3__kb { --k: calc(var(--u) * 6.4); --g: calc(var(--u) * 0.9); position: absolute; left: 9%; top: 9%; width: 82%; height: 44%; border-radius: calc(var(--u) * 1);
+    background: conic-gradient(from 90deg at var(--g) var(--g), #1b1b1d 90deg, #8f8f95 0) 0 0 / var(--k) var(--k); box-shadow: inset 0 0 0 var(--g) #8f8f95; }
+  .d3__pad { position: absolute; left: 33%; top: 60%; width: 34%; height: 30%; border-radius: calc(var(--u) * 1.2); background: linear-gradient(170deg, #d9d9de, #b5b5bb); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+
+  .tile--tablet, .tile--phone { --edge: linear-gradient(90deg, #6b6b70, #d2d2d7 40%, #8a8a90 60%, #55555a); }
+  .tile--tablet .slab__back, .tile--phone .slab__back { background: linear-gradient(135deg, #5d5d62, #2c2c2f); }
+  .tile--tablet { --t: calc(var(--u) * 4); --r: calc(var(--u) * 9); }
+  .tile--tablet .tile__screen { aspect-ratio: 3 / 4; border-width: calc(var(--u) * 5); border-radius: calc(var(--u) * 9); }
+  .tile--phone { --t: calc(var(--u) * 9); --r: calc(var(--u) * 16); }
+  .tile--phone .tile__screen { aspect-ratio: 9 / 19.5; border-width: calc(var(--u) * 5); border-radius: calc(var(--u) * 16); }
+  .d3__notch { position: absolute; top: 2.5%; left: 50%; width: 32%; height: 3.2%; translate: -50% 0; border-radius: 99px; background: var(--frame); }
+
+  .tile__label { position: absolute; left: 50%; top: calc(100% + 28px); translate: -50% 0; display: flex; flex-direction: column; align-items: center; text-align: center; font-weight: 600; pointer-events: none; width: max-content; max-width: 80vw; }
+  .tile__label em { font-style: normal; font-weight: 400; opacity: 0.6; font-size: 0.85em; }
+  .tile--monitor .tile__label { top: calc(100% + var(--u) * 20); }
+
+  /* Desktop showcase (JS adds .is-show): pinned full-screen stage, info on the left, one device on the right. */
+  .devices.is-show { height: 100vh; height: 100svh; padding: 0; }
+  /* lime light pooling behind the device */
+  .is-show::before { content: ''; position: absolute; left: 66%; top: 54%; width: 60vw; height: 60vw; translate: -50% -50%; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--glow, var(--c-accent)) 18%, transparent), transparent); transition: left 1.2s var(--ease-out-expo), width 1.2s; }
+  .is-show .devices__info { display: block; position: absolute; inset: 0; pointer-events: none; }
+  .is-show .devices__finale { display: flex; position: absolute; inset: 14vh 0 auto; flex-direction: column; align-items: center; gap: 28px; text-align: center; visibility: hidden; z-index: 1; }
+  .finale__title { font-size: clamp(2.2rem, 4.6vw, 5rem); font-weight: 600; line-height: 1.02; letter-spacing: -0.02em; }
+  .devices__count { position: absolute; top: 18vh; font-variant-numeric: tabular-nums; opacity: 0.6; letter-spacing: 0.1em; }
+  .info { position: absolute; top: 50%; translate: 0 -50%; width: min(30vw, 420px); pointer-events: auto; }
+  .info__num { display: block; color: var(--glow, var(--c-accent)); transition: color 0.6s; font-weight: 600; letter-spacing: 0.1em; }
+  .info__title { margin: 12px 0 8px; font-size: clamp(2rem, 3.6vw, 3.6rem); line-height: 1; }
+  .info__meta { opacity: 0.6; }
+  .info__sum { margin: 24px 0 32px; line-height: 1.5; opacity: 0.85; }
+  .info__link { display: inline-block; padding: 12px 26px; border-radius: 999px; border: 1px solid var(--c-accent); transition: background 0.3s, color 0.3s; }
+  .info__link:hover { background: var(--c-accent); color: var(--c-on-accent); }
+  .is-show .devices__scene { display: block; position: absolute; inset: 0; }
+  .is-show .tile { position: absolute; left: 66%; top: 54%; translate: -50% -50%; }
+  .is-show .tile--monitor { --size: min(46vw, 82vh); }
+  .is-show .tile--laptop { --size: min(38vw, 62vh); translate: -50% -70%; }
+  .is-show .tile--tablet { --size: min(26vw, 44vh); }
+  .is-show .tile--phone { --size: min(15vw, 30vh); }
+  .is-show .tile__label { display: none; }
+  /* Results callouts: glass cards beside the device. Fixed slots without 3D; pinned to the screen's corners with it. */
+  .devices__callouts { display: none; }
+  .is-show .devices__callouts { display: block; position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  .callouts { position: absolute; inset: 0; }
+  .callout { position: absolute; display: flex; flex-direction: column; gap: 2px; min-width: 150px; padding: 14px 18px; border-radius: 14px; visibility: hidden;
+    background: color-mix(in srgb, var(--c-bg) 45%, transparent); border: 1px solid color-mix(in srgb, var(--glow, var(--c-accent)) 35%, transparent);
+    backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); }
+  .callout__value { font-size: clamp(1.4rem, 2vw, 2rem); font-weight: 600; line-height: 1.05; color: var(--glow, var(--c-accent)); transition: color 0.6s; }
+  .callout__label { font-size: 0.8rem; opacity: 0.7; letter-spacing: 0.02em; }
+  .is-show:not(.has-anchors) .callout:nth-child(1) { left: 72%; top: 20%; }
+  .is-show:not(.has-anchors) .callout:nth-child(2) { left: 44%; top: 46%; }
+  .is-show:not(.has-anchors) .callout:nth-child(3) { left: 44%; top: 66%; }
+  .has-anchors .callout { left: 0; top: 0; }
+  :global(.devices__gl) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+  .has-gl .devices__scene { opacity: 0; pointer-events: none; }
 </style>
