@@ -1,3 +1,4 @@
+html { overflow-x: clip; } /* keep slide-in animations from widening the page on phones */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 html, body { margin: 0; }

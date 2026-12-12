@@ -77,21 +77,20 @@ function initHeadings(root: ParentNode) {
 
 /**
  * Minimal hero intro: the two halves of the wordmark rise out of a mask, the asterisk turns into
- * place, then the device and the small print fade up. Everything ends exactly at its CSS state.
+ * place, then the line, buttons and small print fade up. Everything ends exactly at its CSS state.
  */
 function heroIntro(word: HTMLElement, delay = 0) {
   const hero = word.closest<HTMLElement>('.hero');
   if (!hero) return;
   const parts = word.querySelectorAll('.hero__part');
   const star = word.querySelector('.star');
-  const foot = hero.querySelectorAll('.hero__intro, .hero__cta, .hero__meta');
+  const foot = hero.querySelectorAll('.hero__intro, .hero__cta, .hero__meta, .hero__hint, .hero__scroll');
   const ease = 'power4.out';
   gsap.timeline({ delay, onComplete: () => { gsap.set(word, { clearProps: 'clipPath' }); } })
     .set(word, { autoAlpha: 1, clipPath: 'inset(-30% -5% 0% -5%)' })
     .from(parts, { yPercent: 110, duration: 1.6, ease, stagger: 0.14 }, 0)
     .from(star, { yPercent: 110, rotate: -180, scale: 0.4, duration: 1.7, ease }, 0.2)
     .from(hero.querySelector('.hero__ticker'), { autoAlpha: 0, y: -12, duration: 1.2, ease, clearProps: 'transform,opacity,visibility' }, 0.6)
-    .from(hero.querySelector('.hero__poster'), { autoAlpha: 0, marginTop: 120, duration: 1.6, ease, clearProps: 'opacity,visibility,marginTop' }, 0.55)
     .from(foot, { autoAlpha: 0, y: 24, duration: 1.2, ease, stagger: 0.1, clearProps: 'transform,opacity,visibility' }, 0.9);
 }
 

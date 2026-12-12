@@ -5,7 +5,6 @@ import { navTo } from './nav';
 test('leaving Home releases the hero WebGL context', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop nav');
   await page.goto('/');
-  await page.mouse.move(300, 300);
   const canvas = page.locator('.hero canvas[data-backend]');
   await expect(canvas).toHaveCount(1, { timeout: 15_000 });
   const backend = await canvas.getAttribute('data-backend');

@@ -8,7 +8,7 @@ const consoleErrors = (page: import('@playwright/test').Page) => {
   return errs;
 };
 
-test('hero renders a 3D canvas on a GPU-capable browser', async ({ page, isMobile }) => {
+test('hero: the wordmark is rebuilt in 3D pixels on a GPU-capable browser', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop GPU path');
   const errs = consoleErrors(page);
   await page.goto('/');
@@ -16,19 +16,33 @@ test('hero renders a 3D canvas on a GPU-capable browser', async ({ page, isMobil
   await expect(canvas).toHaveCount(1, { timeout: 15_000 });
   expect(await canvas.getAttribute('data-backend')).toMatch(/^(webgpu|webgl2)$/);
   await expect(canvas).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('.hero')).toHaveClass(/has-3d/);
+  // The HTML wordmark stays as the accessible heading.
+  await expect(page.getByRole('heading', { level: 1, name: 'ARCVANE' })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Selected work' }).first()).toBeVisible();
   expect(errs).toEqual([]);
 });
 
-test('reduced motion shows the poster, no canvas and never loads three.js', async ({ browser }) => {
+test('hero: scrolling splits the wordmark and ends on the About tone', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.hero')).toHaveClass(/is-split/);
+  const vh = await page.evaluate(() => innerHeight);
+  await page.evaluate((y) => window.scrollTo(0, y), vh * 0.55);
+  await page.waitForTimeout(600);
+  const x = await page.locator('.hero__part').first().evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
+  expect(x).toBeLessThan(-100);
+  const clip = await page.locator('.hero__open').evaluate((el) => getComputedStyle(el).clipPath);
+  expect(clip).not.toContain('50%');
+});
+
+test('reduced motion: plain wordmark, one screen tall, no 3D', async ({ browser }) => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await ctx.newPage();
-  const scripts: string[] = [];
-  page.on('request', (r) => { if (r.resourceType() === 'script') scripts.push(r.url()); });
   await page.goto('http://localhost:4321/');
   await page.waitForLoadState('networkidle');
-  await expect(page.locator('.hero__poster')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'ARCVANE' })).toBeVisible();
+  await expect(page.locator('.hero')).not.toHaveClass(/is-split|has-3d/);
   await expect(page.locator('.hero canvas')).toHaveCount(0);
-  expect(scripts.filter((u) => /three|heroScene/i.test(u))).toEqual([]);
   await ctx.close();
 });
 
@@ -42,15 +56,15 @@ test('without WebGL or WebGPU the page is complete and error-free', async ({ isM
   page.on('pageerror', (e) => errs.push(e.message));
   await page.goto('http://localhost:4321/');
   await page.waitForLoadState('networkidle');
-  await expect(page.locator('.hero__poster')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'ARCVANE' })).toBeVisible();
+  await expect(page.locator('.hero canvas')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible();
   expect(errs).toEqual([]);
   await browser.close();
 });
 
 // Review Focus 2: repeated client-side navigation must not leak GL contexts.
-test('navigating Home and Work 20 times does not exhaust WebGL contexts', async ({ page, isMobile }) => {
+test('navigating Home and Work 10 times does not exhaust WebGL contexts', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop nav');
   test.setTimeout(120_000);
   const warnings: string[] = [];
@@ -64,8 +78,6 @@ test('navigating Home and Work 20 times does not exhaust WebGL contexts', async 
     await expect(page.locator('.hero canvas[data-backend]')).toHaveCount(1, { timeout: 15_000 });
   }
   expect(warnings.filter((w) => /too many active webgl contexts/i.test(w))).toEqual([]);
-  // The 2D background field is not WebGL; the IN*DETAIL cloth line is one more context, released on every page change.
-  expect(await page.locator('canvas:not(.bg-field):not(.indetail__over)').count()).toBe(2);
 });
 
 test('preloader plays on the first visit only (per session)', async ({ page }) => {

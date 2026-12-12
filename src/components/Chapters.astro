@@ -1,0 +1,117 @@
+---
+// Home page chapters: a numbered rail on the right (the lime asterisk travels along it and each chapter
+// is a link), a "next up" pill that teases the next section, and scroll-depth tracking per section.
+// Chapters whose section isn't on the page (e.g. Client voices before testimonials exist) are dropped.
+const chapters = [
+  { id: 'about-reveal', label: 'Studio', hook: 'Who we are and how we work' },
+  { id: 'metrics', label: 'Numbers', hook: 'The results behind the work' },
+  { id: 'services', label: 'Services', hook: 'What we can build for you' },
+  { id: 'selected-work', label: 'Work', hook: 'Real projects, live in 3D' },
+  { id: 'client-voices', label: 'Voices', hook: 'What our clients say' },
+  { id: 'in-detail', label: 'In detail', hook: 'The craft, up close' },
+  { id: 'cta', label: "Let's talk", hook: 'Start your project' },
+];
+---
+<nav class="chapters" aria-label="Page chapters" data-chapters>
+  <ol class="chapters__list">
+    {chapters.map((c) => (
+      <li class="chapters__item" data-target={c.id} data-hook={c.hook}>
+        <a href={`#${c.id}`} class="chapters__link">
+          <span class="chapters__num"></span>
+          <span class="chapters__label">{c.label}</span>
+          <span class="chapters__tick" aria-hidden="true"></span>
+        </a>
+      </li>
+    ))}
+  </ol>
+  <span class="chapters__star" aria-hidden="true">*</span>
+  <a class="nextup" href="#" data-nextup>
+    <span class="nextup__text" aria-live="polite">
+      <span class="nextup__kicker">Next</span>
+      <span class="nextup__title"></span>
+      <span class="nextup__hook"></span>
+    </span>
+    <span class="nextup__btn" aria-hidden="true">↓</span>
+  </a>
+</nav>
+
+
+
+<script>
+  import { onPage } from '../scripts/motion/transitions';
+  import { mountChapters } from '../scripts/motion/chapters';
+  onPage(() => mountChapters());
+</script>
+
+<style>
+  /* The generic progress line is replaced by the chapter rail on the home page. */
+  :global(html:has(.chapters.is-ready) .progress) { display: none; }
+
+  .chapters {
+    position: fixed; z-index: 90; right: clamp(10px, 1.2vw, 22px); top: 50%; translate: 0 -50%;
+    opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0.5s;
+    font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    --ch-ink: var(--c-ink); --ch-text: var(--c-text); --ch-line: var(--c-line); --ch-done: var(--c-accent-ink); --ch-glass: rgba(244, 242, 236, 0.82);
+  }
+  /* The rail is fixed above every section: it switches to light marks over whatever dark area is behind it. */
+  .chapters.is-dark { --ch-ink: #f5f5f3; --ch-text: #c4c6ca; --ch-line: rgba(255, 255, 255, 0.2); --ch-done: var(--c-accent); --ch-glass: rgba(24, 25, 27, 0.78); }
+  .chapters.is-on { opacity: 1; visibility: visible; }
+  .chapters__list { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(14px, 2.6vh, 26px); }
+  .chapters__item[hidden] { display: none; }
+  .chapters__link { display: flex; align-items: center; justify-content: flex-end; gap: 10px; color: var(--ch-text); text-decoration: none; padding-block: 2px; }
+  .chapters__num { opacity: 0.6; transition: opacity 0.3s, color 0.3s; }
+  .chapters__label { max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width 0.45s var(--ease-out-expo), opacity 0.3s; }
+  .chapters__tick { width: 14px; height: 1.5px; background: var(--ch-line); transition: width 0.4s var(--ease-out-expo), background 0.3s; }
+  .chapters__item.is-done .chapters__tick { background: var(--ch-done); }
+  .chapters__item.is-active .chapters__tick { width: 26px; background: var(--c-accent); }
+  .chapters__item.is-active .chapters__num { opacity: 1; color: var(--ch-ink); }
+  .chapters__item.is-active .chapters__label,
+  .chapters:hover .chapters__label,
+  .chapters__link:focus-visible .chapters__label { max-width: 12em; opacity: 1; color: var(--ch-ink); }
+  .chapters__link:hover .chapters__num { opacity: 1; }
+  .chapters__star {
+    position: absolute; right: -14px; top: 0; translate: 0 -50%;
+    color: var(--c-accent); font-family: var(--f-display); font-size: 22px; font-weight: 700; line-height: 1;
+    text-shadow: 0 0 12px color-mix(in srgb, var(--c-accent) 60%, transparent);
+    pointer-events: none; will-change: transform;
+  }
+
+  /* "Next up" lives at the foot of the rail: a small lime arrow that names the next chapter for a few
+     seconds when a new chapter starts (and on hover / focus), so it never sits over the content for long. */
+  .nextup {
+    position: absolute; right: 0; top: calc(100% + 30px);
+    display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+    color: var(--ch-ink); text-decoration: none; white-space: nowrap;
+    opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s;
+  }
+  .nextup.is-on { opacity: 1; visibility: visible; }
+  .nextup__text {
+    display: grid; justify-items: end; gap: 2px; max-width: 0; overflow: hidden; opacity: 0; padding: 0;
+    border-radius: 10px; background: var(--ch-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    transition: max-width 0.5s var(--ease-out-expo), opacity 0.3s, padding 0.5s var(--ease-out-expo);
+  }
+  .nextup.is-peek .nextup__text, .nextup:hover .nextup__text, .nextup:focus-visible .nextup__text { max-width: 22em; opacity: 1; padding: 8px 12px; }
+  .nextup__kicker { font-size: 10px; letter-spacing: 0.12em; color: var(--ch-done); }
+  .nextup__title { font-family: var(--f-display); font-size: 0.95rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+  .nextup__hook { font-family: var(--f-body); font-size: 0.8rem; letter-spacing: 0; text-transform: none; color: var(--ch-text); }
+  .nextup__btn {
+    flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+    background: var(--c-accent); color: var(--c-on-accent); font-family: var(--f-display); font-size: 1rem; font-weight: 600;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-accent) 22%, transparent);
+    animation: nextup-bob 1.8s ease-in-out infinite;
+  }
+  .nextup:hover .nextup__btn { animation-duration: 0.9s; }
+  @keyframes nextup-bob { 50% { transform: translateY(3px); } }
+
+  @media (max-width: 760px) {
+    .chapters { right: 6px; }
+    .chapters__num, .chapters__label { display: none; }
+    .chapters__list { gap: 14px; }
+    .chapters__star { right: -4px; font-size: 16px; }
+    .nextup { top: calc(100% + 22px); right: -2px; }
+    .nextup__btn { width: 28px; height: 28px; font-size: 0.85rem; }
+    /* Phones: just the arrow, so nothing ever covers the content. */
+    .nextup.is-peek .nextup__text { max-width: 0; opacity: 0; padding: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .nextup__btn { animation: none; } }
+</style>

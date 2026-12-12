@@ -1,0 +1,230 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { getAllWork } from '../lib/work';
+import { withBase } from '../lib/url';
+// About: a scroll-driven reveal. Two headline lines slide across in opposite directions while a
+// ribbon of project cards spirals around the viewer in 3D (WebGPU / WebGL2), then the cards land
+// one by one in a calm grid that links to each case study. Everything follows one scroll number.
+// Without JS, on phones, with reduced motion or without a GPU, it is a static headline and card grid
+// (the section only becomes the tall pinned stage when the script adds `.is-3d`).
+// Cover images stand in for video for now: the ribbon takes any image URL, so clips can replace them later.
+const work = await getAllWork();
+const ribbon = await Promise.all(work.slice(0, 8).map(async (w) => (await getImage({ src: w.data.cover, width: 1280, format: 'webp', quality: 82 })).src));
+const grid = work.slice(0, 6);
+---
+<section class="about" data-section="about-reveal" data-tone="ink" aria-labelledby="reveal-title" data-ribbon={JSON.stringify(ribbon)}>
+  <div class="about__stage">
+    <div class="about__glow" aria-hidden="true"></div>
+    <div class="about__cross" aria-hidden="true"><span>+</span></div>
+
+    <h2 id="reveal-title" class="about__kicker"><span class="about__dot" aria-hidden="true"></span>The studio</h2>
+    <p class="about__hl about__hl--1"><span>Engineered for</span></p>
+    <p class="about__cap">A small studio building websites, AI and growth that make people stop scrolling.</p>
+    <p class="about__hl about__hl--2"><span>attention.</span></p>
+
+    <ul class="about__grid" role="list">
+      {grid.map((w) => (
+        <li class="about__card">
+          <a href={withBase(`/work/${w.id}`)} data-cursor={w.data.title}>
+            <Image src={w.data.cover} alt="" widths={[480, 800]} sizes="(max-width: 860px) 92vw, 30vw" loading="lazy" />
+            <span class="about__name">{w.data.title}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <div class="about__rule" aria-hidden="true"></div>
+
+    <div class="about__foot">
+      <p class="about__lede">A digital studio for AI automation, web, SEO and social. Every site, scene and system is designed and built in-house, from first sketch to launch.</p>
+      <p class="about__tags" aria-hidden="true">AI <i>/</i> Web <i>/</i> SEO <i>/</i> Social</p>
+      <a class="about__more" href={withBase('/work')} data-magnetic>See all work <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { onPage } from '../scripts/motion/transitions';
+  import { getPrefs } from '../scripts/motion/prefs';
+  import { getTier } from '../scripts/gl/quality';
+  import { createLoop } from '../scripts/gl/loop';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+  const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+  const span = (x: number, a: number, b: number) => clamp01((x - a) / (b - a));
+  const easeOut = (t: number) => 1 - (1 - t) ** 3;
+  const easeIn = (t: number) => t * t;
+
+  onPage(() => {
+    const root = document.querySelector<HTMLElement>('[data-section="about-reveal"]');
+    if (!root) return;
+    if (getPrefs().reducedMotion || matchMedia('(max-width: 860px)').matches) return;
+
+    const stage = root.querySelector<HTMLElement>('.about__stage')!;
+    const l1 = root.querySelector<HTMLElement>('.about__hl--1')!;
+    const l2 = root.querySelector<HTMLElement>('.about__hl--2')!;
+    const cap = root.querySelector<HTMLElement>('.about__cap')!;
+    const rule = root.querySelector<HTMLElement>('.about__rule')!;
+    const list = root.querySelector<HTMLElement>('.about__grid')!;
+    const cards = Array.from(root.querySelectorAll<HTMLElement>('.about__card'));
+    const images: string[] = JSON.parse(root.dataset.ribbon || '[]');
+
+    let disposed = false;
+    let cleanup = () => {};
+    const fallback = () => { root.classList.remove('is-3d'); root.classList.add('is-flat'); ScrollTrigger.refresh(); };
+    root.classList.add('is-3d');
+    requestAnimationFrame(() => ScrollTrigger.refresh());
+
+    (async () => {
+      const tier = await getTier();
+      if (disposed) return;
+      if (tier === 'static') return fallback();
+      const canvas = document.createElement('canvas');
+      canvas.className = 'about__canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      stage.insertBefore(canvas, list);
+      let scene: import('../scripts/gl/ribbonScene').RibbonScene;
+      try {
+        const { createRibbonScene } = await import('../scripts/gl/ribbonScene');
+        scene = await createRibbonScene(canvas, tier, images);
+      } catch (err) {
+        canvas.remove();
+        console.warn('[about] 3D disabled:', err);
+        if (!disposed) fallback();
+        return;
+      }
+      if (disposed) { scene.dispose(); canvas.remove(); return; }
+
+      // Grid links sit exactly over the landed cards, so hover and click work on the 3D grid.
+      const place = () => {
+        const { slots, rowGap } = scene.layout();
+        cards.forEach((c, i) => {
+          const s = slots[i];
+          if (!s) { c.style.display = 'none'; return; }
+          c.style.display = '';
+          Object.assign(c.style, { left: `${s.x}px`, top: `${s.y}px`, width: `${s.w}px`, height: `${s.h}px` });
+        });
+        rule.style.top = `${rowGap}px`;
+        root.classList.add('is-placed');
+      };
+      const onResize = () => { scene.resize(); place(); };
+      window.addEventListener('resize', onResize);
+      place();
+
+      let p = -1;
+      let shownGrid = false;
+      const loop = createLoop(root, (dt) => {
+        const r = root.getBoundingClientRect();
+        const target = clamp01(-r.top / Math.max(1, r.height - innerHeight));
+        p = p < 0 ? target : p + (target - p) * (1 - Math.pow(1 - 0.09, dt * 60));
+        if (Math.abs(target - p) < 1e-5) p = target;
+
+        // Headline rises into place, then the two lines cross in opposite directions.
+        // The headline is already in place when the hero's dive opens onto it, then the two lines
+        // slide apart in opposite directions as the ribbon takes over.
+        const rise = 0;
+        const x = 76 * easeIn(span(p, 0.03, 0.58));
+        l1.style.transform = `translate3d(${x}vw, ${rise}vh, 0)`;
+        l2.style.transform = `translate3d(${-x}vw, ${rise}vh, 0)`;
+        const away = 1 - span(p, 0.5, 0.58);
+        l1.style.opacity = l2.style.opacity = String(away);
+        cap.style.transform = `translate3d(-50%, ${rise}vh, 0)`;
+        cap.style.opacity = String(1 - span(p, 0.52, 0.57));
+        root.style.setProperty('--intro', String(1 - span(p, 0, 0.05)));
+        root.style.setProperty('--rule', String(easeOut(span(p, 0.72, 0.86))));
+        const grid = p > 0.86;
+        if (grid !== shownGrid) { shownGrid = grid; root.classList.toggle('is-grid', grid); }
+
+        scene.render(p, dt);
+      });
+      loop.start();
+
+      cleanup = () => {
+        loop.dispose();
+        window.removeEventListener('resize', onResize);
+        scene.dispose();
+        canvas.remove();
+        cards.forEach((c) => c.removeAttribute('style'));
+      };
+    })();
+
+    return () => {
+      disposed = true;
+      cleanup();
+      root.classList.remove('is-3d', 'is-grid', 'is-flat', 'is-placed');
+      [l1, l2, cap, rule].forEach((el) => el.removeAttribute('style'));
+      root.style.removeProperty('--intro');
+      root.style.removeProperty('--rule');
+    };
+  });
+</script>
+
+<style>
+  /* ---------- Static layout (no JS, phones, reduced motion, no GPU) ---------- */
+  .about { position: relative; padding-block: clamp(96px, 12vw, 180px); padding-inline: var(--gutter); background: var(--c-bg); color: var(--c-ink); }
+  .about__glow, .about__cross, .about__rule { display: none; }
+  .about__kicker { display: flex; align-items: center; gap: 10px; font-family: var(--f-mono); font-size: var(--fs-small); font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text); margin-bottom: clamp(20px, 3vw, 40px); }
+  .about__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-accent); }
+  .about__hl { font-weight: 400; font-size: clamp(2.6rem, 8.4vw, 8.2rem); line-height: 0.95; letter-spacing: -0.055em; text-transform: uppercase; color: var(--c-ink); }
+  .about__hl--2 span { color: var(--c-accent-ink); }
+  .about__cap { max-width: 34ch; margin-bottom: clamp(32px, 5vw, 64px); font-size: var(--fs-small); font-weight: 500; letter-spacing: 0.03em; line-height: 1.35; text-transform: uppercase; color: var(--c-text); }
+  .about__hl--2 { margin-bottom: 20px; }
+  .about__stage { display: flex; flex-direction: column; }
+  .about__cap { order: 1; }
+  .about__grid, .about__rule, .about__foot { order: 2; }
+  .about__grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(10px, 1.2vw, 20px); }
+  .about__card a { display: block; position: relative; aspect-ratio: 2.1 / 1.32; overflow: hidden; border-radius: 4px; background: var(--c-surface); }
+  .about__card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.6s var(--ease-out-expo); }
+  .about__card a:hover img { transform: scale(1.04); }
+  .about__name { position: absolute; left: 10px; bottom: 10px; padding: 6px 12px; border-radius: 999px; background: var(--c-ink); color: var(--c-bg); font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .about__foot { display: grid; grid-template-columns: 1.4fr 1fr auto; align-items: end; gap: 24px; margin-top: clamp(32px, 4vw, 56px); }
+  .about__lede { max-width: 44ch; color: var(--c-text); font-size: var(--fs-body); line-height: 1.45; }
+  .about__tags { font-family: var(--f-mono); font-size: var(--fs-small); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text); text-align: center; }
+  .about__tags i { font-style: normal; opacity: 0.45; padding-inline: 6px; }
+  .about__more { display: inline-flex; align-items: center; gap: 10px; font-family: var(--f-mono); font-size: var(--fs-small); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-ink); text-decoration: none; }
+  .about__more::before { content: ''; width: 28px; height: 1px; background: currentColor; }
+  @media (max-width: 860px) {
+    .about__grid { grid-template-columns: 1fr 1fr; }
+    .about__foot { grid-template-columns: 1fr; }
+    .about__tags { text-align: left; }
+  }
+  @media (max-width: 520px) { .about__grid { grid-template-columns: 1fr; } }
+
+  /* ---------- 3D reveal (desktop, motion allowed): one tall track with a pinned stage ---------- */
+  .about.is-3d { height: 500vh; padding: 0; }
+  /* Cards stay hidden until the 3D layout has placed them, so they never jump (and count as layout shift). */
+  .about.is-3d:not(.is-placed) .about__grid { visibility: hidden; }
+  .about.is-3d .about__stage { display: block; position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+  .about.is-3d :global(.about__canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2; pointer-events: none; }
+
+  /* First frame: a soft glow from the top and a hairline with a + at its centre, faded out by p = .05 (--intro). */
+  .about.is-3d .about__glow { display: block; position: absolute; inset: 0 0 58% 0; background: linear-gradient(180deg, color-mix(in srgb, var(--c-ink) 7%, transparent), transparent); opacity: var(--intro, 1); }
+  .about.is-3d .about__cross { display: block; position: absolute; left: 0; right: 0; top: 37.5%; height: 1px; background: var(--c-line); opacity: var(--intro, 1); }
+  .about.is-3d .about__cross span { position: absolute; left: 50%; top: 50%; translate: -50% -52%; font-family: var(--f-mono); font-size: 14px; color: var(--c-text); background: var(--c-bg); padding-inline: 6px; line-height: 1; }
+
+  .about.is-3d .about__kicker { position: absolute; left: var(--gutter); top: calc(37.5% - 34px); margin: 0; opacity: var(--intro, 1); z-index: 3; }
+  .about.is-3d .about__stage { --hl: clamp(40px, 6.7vw, 130px); }
+  .about.is-3d .about__hl { position: absolute; left: 0; right: 0; margin: 0; z-index: 1; font-size: var(--hl); line-height: 1; white-space: nowrap; text-align: center; will-change: transform; }
+  .about.is-3d .about__hl span { display: inline-block; }
+  /* Opens out of the hero's last pixel: the headline grows from small as the hand-over fades it in. */
+  .about.is-3d .about__hl, .about.is-3d .about__cap { scale: calc(0.55 + 0.45 * var(--handoff, 1)); }
+  .about.is-3d .about__hl--1 { top: calc(50% - 0.98em); }
+  .about.is-3d .about__hl--1 span { margin-right: 15vw; }
+  .about.is-3d .about__hl--2 { top: calc(50% + 0.03em); }
+  .about.is-3d .about__hl--2 span { margin-left: 15vw; }
+  .about.is-3d .about__cap { position: absolute; left: 50%; top: calc(50% + var(--hl) * 1.35); width: 17em; margin: 0; text-align: center; font-size: clamp(9px, 0.74vw, 13px); color: var(--c-ink); z-index: 1; transform: translateX(-50%); }
+
+  /* The grid links are invisible hit areas over the landed 3D cards; they wake up once the grid has settled. */
+  .about.is-3d .about__grid { display: block; position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .about.is-3d .about__card { position: absolute; }
+  .about.is-3d .about__card a { width: 100%; height: 100%; aspect-ratio: auto; background: none; border-radius: 6px; }
+  .about.is-3d .about__card img { opacity: 0; }
+  .about.is-3d .about__name { opacity: 0; translate: 0 6px; transition: opacity 0.3s, translate 0.3s var(--ease-out-expo); }
+  .about.is-3d.is-grid .about__grid { pointer-events: auto; }
+  .about.is-3d.is-grid .about__card a:hover .about__name, .about.is-3d.is-grid .about__card a:focus-visible .about__name { opacity: 1; translate: 0 0; }
+  .about.is-3d .about__card a:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }
+
+  .about.is-3d .about__rule { display: block; position: absolute; left: 13%; right: 13%; height: 1px; background: var(--c-line); transform: scaleX(var(--rule, 0)); transform-origin: left; z-index: 1; }
+
+  .about.is-3d .about__foot { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(20px, 3vh, 36px); margin: 0; z-index: 3; }
+  .about.is-3d .about__lede { font-size: var(--fs-small); max-width: 40ch; }
+</style>

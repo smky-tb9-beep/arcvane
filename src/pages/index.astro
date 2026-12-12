@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import Preloader from '../components/Preloader.astro';
+import AboutReveal from '../components/AboutReveal.astro';
 import About from '../components/About.astro';
 import Metrics from '../components/Metrics.astro';
 import ServicesList from '../components/ServicesList.astro';
@@ -9,10 +10,13 @@ import ClientVoices from '../components/ClientVoices.astro';
 import InDetail from '../components/InDetail.astro';
 import SelectedWork from '../components/SelectedWork.astro';
 import CtaFooter from '../components/CtaFooter.astro';
+import Chapters from '../components/Chapters.astro';
 ---
 <Base title="Home" description="ARCVANE is a digital studio for AI automation, web development, SEO and social media marketing — engineered for attention.">
+  <Chapters />
   <Preloader />
   <Hero />
+  <AboutReveal />
   <About />
   <Metrics />
   <ServicesList />

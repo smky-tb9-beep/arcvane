@@ -124,7 +124,7 @@ export function initAmbient(): () => void {
   sections.forEach((el) => {
     triggers.push(ScrollTrigger.create({
       // The last section keeps its tone through the footer to the end of the page.
-      trigger: el, start: 'top 55%',
+      trigger: el, start: () => el.dataset.toneStart || 'top 55%', // a section can ask to take over later
       ...(el === lastEl && endTone && footer ? { endTrigger: footer, end: 'bottom top' } : { end: 'bottom 55%' }),
       onToggle: (self) => { if (self.isActive) setBackdrop(el.dataset.tone); else if (root.dataset.backdrop === el.dataset.tone) setBackdrop(); },
     }));

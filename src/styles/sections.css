@@ -7,7 +7,7 @@
 .mega-title .star { color: var(--c-accent-ink); display: inline-block; }
 
 @media (max-width: 860px) {
-  .split { grid-template-columns: 1fr; }
+  .split { grid-template-columns: minmax(0, 1fr); }
   .split__title { position: static; }
   .mega-title { white-space: normal; }
 }
