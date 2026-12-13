@@ -65,9 +65,16 @@ const grid = work.slice(0, 6);
     const ctx = gsap.context(() => {
       const l1 = root.querySelector<HTMLElement>('.about__hl--1 span');
       const l2 = root.querySelector<HTMLElement>('.about__hl--2 span');
-      const tl = gsap.timeline({ scrollTrigger: { trigger: root, start: 'top 92%', end: 'top 30%', scrub: 0.5 } });
-      if (l1) tl.fromTo(l1, { xPercent: -28, autoAlpha: 0.15 }, { xPercent: 0, autoAlpha: 1, ease: 'none' }, 0);
-      if (l2) tl.fromTo(l2, { xPercent: 28, autoAlpha: 0.15 }, { xPercent: 0, autoAlpha: 1, ease: 'none' }, 0);
+      const hl = root.querySelector('.about__hl--1');
+      // In: the lines fly in from opposite edges, tilted, and lock together as the section arrives...
+      const tl = gsap.timeline({ scrollTrigger: { trigger: hl, start: 'top bottom', end: 'top 35%', scrub: 0.6 } });
+      if (l1) tl.fromTo(l1, { xPercent: -75, skewX: 14, autoAlpha: 0 }, { xPercent: 0, skewX: 0, autoAlpha: 1, ease: 'power2.out' }, 0);
+      if (l2) tl.fromTo(l2, { xPercent: 75, skewX: -14, autoAlpha: 0 }, { xPercent: 0, skewX: 0, autoAlpha: 1, ease: 'power2.out' }, 0);
+      tl.fromTo(root.querySelector('.about__kicker'), { autoAlpha: 0, y: -14 }, { autoAlpha: 1, y: 0, ease: 'power2.out' }, 0.2);
+      // ...then keep drifting apart as you scroll on, so the headline never sits still.
+      const out = gsap.timeline({ scrollTrigger: { trigger: hl, start: 'top 35%', end: 'top -20%', scrub: 0.6 } });
+      if (l1) out.to(l1, { xPercent: 12, ease: 'none' }, 0);
+      if (l2) out.to(l2, { xPercent: -12, ease: 'none' }, 0);
       gsap.from(root.querySelector('.about__cap'), { autoAlpha: 0, y: 18, duration: 0.9, ease: 'expo.out', scrollTrigger: { trigger: root, start: 'top 60%' } });
       const cards = root.querySelectorAll<HTMLElement>('.about__card');
       gsap.from(cards, {
@@ -75,7 +82,32 @@ const grid = work.slice(0, 6);
         scrollTrigger: { trigger: root.querySelector('.about__grid'), start: 'top 85%' },
       });
     }, root);
-    return () => ctx.revert();
+
+    // Swipeable cards: the one in the middle is full size, its neighbours sit back a little.
+    const grid = root.querySelector<HTMLElement>('.about__grid')!;
+    const cardEls = [...grid.querySelectorAll<HTMLElement>('.about__card a')];
+    let raf = 0;
+    const depth = () => {
+      raf = 0;
+      if (grid.scrollWidth <= grid.clientWidth + 4) { cardEls.forEach((c) => { c.style.transform = ''; }); return; }
+      const mid = grid.getBoundingClientRect().left + grid.clientWidth * 0.42;
+      cardEls.forEach((c) => {
+        const r = c.getBoundingClientRect();
+        const d = Math.min(1, Math.abs(r.left + r.width / 2 - mid) / r.width);
+        c.style.transform = `scale(${(1 - 0.08 * d).toFixed(3)}) rotateY(${(Math.sign(r.left + r.width / 2 - mid) * -10 * d).toFixed(2)}deg)`;
+      });
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(depth); };
+    grid.addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll);
+    depth();
+    return () => {
+      ctx.revert();
+      cancelAnimationFrame(raf);
+      grid.removeEventListener('scroll', onScroll);
+      removeEventListener('resize', onScroll);
+      cardEls.forEach((c) => { c.style.transform = ''; });
+    };
   }
 
   onPage(() => {
@@ -218,7 +250,8 @@ const grid = work.slice(0, 6);
     .about__grid { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);
       margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter) 14px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .about__grid::-webkit-scrollbar { display: none; }
-    .about__card { flex: 0 0 78%; scroll-snap-align: start; }
+    .about__card { flex: 0 0 78%; scroll-snap-align: start; perspective: 900px; }
+    .about__card a { transition: transform 0.25s ease-out; will-change: transform; }
     .about__hl { font-size: min(2.6rem, 10vw); }
   }
   /* Touch has no hover: show the project names on the cards. */

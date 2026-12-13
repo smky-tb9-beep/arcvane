@@ -84,11 +84,32 @@ const pad = (n: number) => String(n).padStart(2, '0');
     line.append(...items);
   };
 
+  /**
+   * Phones: the prints still hang like a line of photos. Each one drops in on its peg and swings to rest,
+   * and the two columns drift past each other a little as you scroll.
+   */
+  function mountLite(sec: HTMLElement): () => void {
+    const lead = sec.querySelector<HTMLElement>('.indetail__lead');
+    const leadText = lead?.textContent ?? '';
+    if (lead) lead.textContent = 'Screens from every build, hung on one line. Tap a print to open the project.';
+    const ctx = gsap.context(() => {
+      sec.querySelectorAll<HTMLElement>('.print').forEach((p, i) => {
+        const side = i % 2 ? 1 : -1;
+        gsap.fromTo(p, { y: -70, rotate: 14 * side, autoAlpha: 0, transformOrigin: '50% -12px' },
+          { y: 0, rotate: 0, autoAlpha: 1, duration: 1.6, ease: 'elastic.out(1, 0.45)', delay: (i % 2) * 0.12,
+            scrollTrigger: { trigger: p, start: 'top 92%' } });
+        gsap.fromTo(p.querySelector('.shot'), { y: 18 * side }, { y: -18 * side, ease: 'none', scrollTrigger: { trigger: p, start: 'top bottom', end: 'bottom top', scrub: true } });
+      });
+    }, sec);
+    return () => { ctx.revert(); if (lead) lead.textContent = leadText; };
+  }
+
   onPage(() => {
     const sec = document.querySelector<HTMLElement>('.indetail');
     const rail = sec?.querySelector<HTMLElement>('.indetail__line');
     if (rail) shuffleLine(rail); // before anything reads the order, so the grid fallback is shuffled too
-    if (!sec || getPrefs().reducedMotion || !matchMedia('(min-width: 761px)').matches) return;
+    if (!sec || getPrefs().reducedMotion) return;
+    if (!matchMedia('(min-width: 761px)').matches) return mountLite(sec);
 
     const stage = sec.querySelector<HTMLElement>('.indetail__stage')!;
     const scene = sec.querySelector<HTMLElement>('.indetail__scene')!;
@@ -232,6 +253,10 @@ const pad = (n: number) => String(n).padStart(2, '0');
   @media (max-width: 760px) {
     .indetail__line { grid-template-columns: 1fr 1fr; }
     .shot__cap { padding: 8px 10px; font-size: 0.62rem; }
+    /* A lime peg holds each print on the line. */
+    .print { position: relative; }
+    .print::before { content: ''; position: absolute; z-index: 1; top: -7px; left: 50%; width: 8px; height: 16px; translate: -50% 0; border-radius: 3px; background: var(--c-accent); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+    .indetail__line { row-gap: calc(var(--gutter) + 10px); padding-top: 8px; }
   }
 
   /* ---------- Cloth line: switched on by the script (.is-line) ---------- */
