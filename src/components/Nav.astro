@@ -138,6 +138,18 @@ const current = links.find(isActive)?.label ?? 'Menu';
   @media (max-width: 760px) {
     .morph__start { display: none; } /* it is in the open menu */
   }
+  /* Touch: no smooth-scroll engine to pause, so lock the page itself while the menu is open,
+     and don't let a swipe on the scrim scroll the page behind it. */
+  @media (hover: none), (pointer: coarse) {
+    :global(html.menu-open), :global(html.menu-open body) { overflow: hidden; }
+    .nav > .nav__scrim { touch-action: none; }
+    .morph__link:hover { background: none; padding-left: 12px; }
+  }
+  /* Short screens (phones in landscape): a tighter menu so every link fits. */
+  @media (max-height: 640px) {
+    .morph__link { font-size: 1.45rem; padding-block: 5px; }
+    .morph__cta { margin-top: 8px; padding: 12px 16px; }
+  }
   @media (max-width: 520px) {
     .morph__here { display: none; }
   }

@@ -1,6 +1,6 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { getPrefs } from './prefs';
+import { getPrefs, isTouch } from './prefs';
 import { getTier } from '../gl/quality';
 import { createLoop } from '../gl/loop';
 
@@ -86,7 +86,9 @@ export function mountHeroMotion(root: HTMLElement): () => void {
     onUpdate: (self) => apply(self.progress),
     onRefresh: (self) => { measure(); apply(self.progress); },
   });
-  const onResize = () => measure();
+  // Phones fire resize whenever the toolbar slides in or out; only a width change moves the letters.
+  let lastW = innerWidth;
+  const onResize = () => { if (innerWidth === lastW && isTouch()) return; lastW = innerWidth; measure(); };
   window.addEventListener('resize', onResize);
   document.fonts?.ready.then(() => { if (!disposed) { measure(); ScrollTrigger.refresh(); } });
   measure();
@@ -130,9 +132,13 @@ export function mountHeroMotion(root: HTMLElement): () => void {
     root.classList.add('has-3d');
     if (star) gsap.set(star, { clearProps: 'scale,opacity,visibility' });
 
-    const onMove = (e: PointerEvent) => scene.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
-    const onResize3d = () => { scene.resize(); layout(); };
-    window.addEventListener('pointermove', onMove, { passive: true });
+    // Mouse: the word tilts towards the pointer. Touch: a finger only moves while scrolling, which made the word
+    // lurch with every swipe, so it sways on its own instead (a slow figure-eight in render()).
+    const touch = isTouch();
+    const onMove = (e: PointerEvent) => { if (e.pointerType !== 'touch') scene.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); };
+    let lastW3d = innerWidth;
+    const onResize3d = () => { if (touch && innerWidth === lastW3d) return; lastW3d = innerWidth; scene.resize(); layout(); };
+    if (!touch) window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('resize', onResize3d);
     const mo = new MutationObserver(() => scene.refreshColors());
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -143,7 +149,10 @@ export function mountHeroMotion(root: HTMLElement): () => void {
     if (pre && !pre.classList.contains('is-done')) document.addEventListener('av:loaded', go, { once: true });
     else go();
 
-    const loop = createLoop(stage, (dt, t) => scene.render(dt, t, { split, p: progress }));
+    const loop = createLoop(stage, (dt, t) => {
+      if (touch) scene.setPointer(Math.sin(t * 0.45) * 0.55, Math.sin(t * 0.9) * 0.35);
+      scene.render(dt, t, { split, p: progress });
+    });
     loop.start();
 
     cleanup3d = () => {

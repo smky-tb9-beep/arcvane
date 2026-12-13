@@ -111,7 +111,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
   import { gsap } from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { onPage } from '../scripts/motion/transitions';
-  import { getPrefs } from '../scripts/motion/prefs';
+  import { getPrefs, isTouch } from '../scripts/motion/prefs';
   import { getTier } from '../scripts/gl/quality';
   import { createLoop } from '../scripts/gl/loop';
   gsap.registerPlugin(ScrollTrigger);
@@ -129,15 +129,26 @@ const pad = (n: number) => String(n).padStart(2, '0');
     const mm = gsap.matchMedia();
 
     // Idle life: every device floats and sways; its floor shadow breathes with it.
-    tiles.forEach((t, i) => {
+    // Paused while a device is off screen, so phones only animate the one or two in view.
+    const floats = tiles.map((t, i) => {
       const f = { duration: 2.6 + (i % 3) * 0.4, repeat: -1, yoyo: true, ease: 'sine.inOut', delay: i * 0.3 };
-      gsap.to(t.querySelector('.d3'), { y: -16, rotateZ: i % 2 ? 1.2 : -1.2, rotateY: i % 2 ? -3 : 3, ...f });
-      gsap.to(t.querySelector('.tile__shadow'), { scaleX: 0.8, scaleY: 0.8, ...f });
+      return [
+        gsap.to(t.querySelector('.d3'), { y: -16, rotateZ: i % 2 ? 1.2 : -1.2, rotateY: i % 2 ? -3 : 3, ...f }),
+        gsap.to(t.querySelector('.tile__shadow'), { scaleX: 0.8, scaleY: 0.8, ...f }),
+      ];
     });
+    const floatIO = new IntersectionObserver((entries) => entries.forEach((e) => {
+      const k = tiles.indexOf(e.target as HTMLElement);
+      floats[k]?.forEach((tw) => (e.isIntersecting ? tw.play() : tw.pause()));
+    }), { rootMargin: '20% 0px' });
+    tiles.forEach((t) => floatIO.observe(t));
 
     // Desktop: the stage pins and shows one device at a time. Each flies in from deep space, turns while you read,
     // then flies past the camera as the next arrives. Visibility, not opacity: opacity < 1 flattens preserve-3d.
     mm.add('(min-width: 761px)', () => {
+      // Touch tablets get the lighter show: the CSS 3D devices (no three.js scene and its 4K textures, which
+      // ran iPads out of memory), a shorter track and a tighter scrub, and no pointer lean that lurched on every swipe.
+      const touch = isTouch();
       stage.classList.add('is-show');
       bodies.forEach((b) => gsap.set(b, { ...rest(b), z: 0, x: 0, y: 0 }));
       gsap.set(tiles.slice(1), { visibility: 'hidden' });
@@ -147,15 +158,15 @@ const pad = (n: number) => String(n).padStart(2, '0');
       const scene = stage.querySelector<HTMLElement>('.devices__scene')!;
       const ry = gsap.quickTo(scene, 'rotationY', { duration: 1.2, ease: 'power3.out' });
       const rx = gsap.quickTo(scene, 'rotationX', { duration: 1.2, ease: 'power3.out' });
-      const onMove = (e: PointerEvent) => { ry((e.clientX / innerWidth - 0.5) * 16); rx((e.clientY / innerHeight - 0.5) * -10); };
-      addEventListener('pointermove', onMove);
+      const onMove = (e: PointerEvent) => { if (e.pointerType === 'touch') return; ry((e.clientX / innerWidth - 0.5) * 16); rx((e.clientY / innerHeight - 0.5) * -10); };
+      if (!touch) addEventListener('pointermove', onMove);
 
       // the counter follows the scrubbed timeline itself, so it never lags behind the device on stage
       const tl = gsap.timeline({
         onUpdate: () => { count.textContent = String(Math.min(n, Math.floor(tl.time()) + 1)).padStart(2, '0'); },
         scrollTrigger: {
           // 1.6 screens of scroll per project, so entrances and exits play out slowly rather than on a single wheel flick
-          trigger: stage, start: 'top top', end: () => `+=${innerHeight * 1.6 * (n + 1.2)}`, pin: true, scrub: 1.6, anticipatePin: 1, refreshPriority: 2,
+          trigger: stage, start: 'top top', end: () => `+=${innerHeight * (touch ? 1.1 : 1.6) * (n + 1.2)}`, pin: true, scrub: touch ? 0.8 : 1.6, anticipatePin: 1, refreshPriority: 2,
         },
       });
       tiles.forEach((t, i) => {
@@ -197,7 +208,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
       io.observe(stage);
       const mountGL = async () => {
         const tier = await getTier();
-        if (dead || tier === 'static') return;
+        if (dead || tier === 'static' || touch) return;
         const canvas = document.createElement('canvas');
         canvas.className = 'devices__gl';
         canvas.setAttribute('aria-hidden', 'true');
@@ -244,6 +255,10 @@ const pad = (n: number) => String(n).padStart(2, '0');
           setLabel(over === 'screen' ? 'Explore' : over === 'device' ? 'Drag' : '');
         };
         const onDown = (e: PointerEvent) => {
+          if (e.pointerType === 'touch') { // no hover before a tap: check what the finger landed on
+            const r = canvas.getBoundingClientRect();
+            if (!room.hover(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)) return;
+          }
           if (zooming || !label) return;
           down = { x: e.clientX, y: e.clientY, moved: false };
           canvas.setPointerCapture(e.pointerId);
@@ -261,11 +276,13 @@ const pad = (n: number) => String(n).padStart(2, '0');
           infos[i].querySelector<HTMLAnchorElement>('a')!.click();
           setTimeout(() => { room.resetZoom(); zooming = false; }, 2500); // if navigation was cancelled, come back
         };
+        // A cancelled pointer (a touchscreen laptop starting to scroll) is never a click: just let go.
+        const onCancel = () => { down = null; room.release(); };
         const onLeave = () => { room.hover(NaN, NaN); if (!down) setLabel('View'); };
         canvas.addEventListener('pointermove', onCanvasMove);
         canvas.addEventListener('pointerdown', onDown);
         canvas.addEventListener('pointerup', onUp);
-        canvas.addEventListener('pointercancel', onUp);
+        canvas.addEventListener('pointercancel', onCancel);
         canvas.addEventListener('pointerleave', onLeave);
         addEventListener('pointermove', move);
         addEventListener('resize', resize);
@@ -305,7 +322,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
         gsap.fromTo(b, { ...r, rotateY: r.rotateY - 40, rotateX: r.rotateX + 20 }, { ...r, rotateY: r.rotateY + 15, ease: 'none', scrollTrigger: { trigger: b, start: 'top bottom', end: 'bottom top', scrub: 0.6 } });
       });
     });
-    return () => { mm.revert(); gsap.killTweensOf(stage.querySelectorAll('.d3, .tile__shadow')); };
+    return () => { floatIO.disconnect(); mm.revert(); gsap.killTweensOf(stage.querySelectorAll('.d3, .tile__shadow')); };
   });
 </script>
 

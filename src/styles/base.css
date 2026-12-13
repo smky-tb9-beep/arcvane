@@ -1,6 +1,8 @@
 html { overflow-x: clip; } /* keep slide-in animations from widening the page on phones */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+/* No double-tap-to-zoom delay on links and buttons. */
+a, button, [role='button'], label, summary { touch-action: manipulation; }
 html, body { margin: 0; }
 body {
   background: transparent; /* the backdrop colour is on <html> (tokens.css) */

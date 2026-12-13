@@ -96,7 +96,7 @@
 
     // ---- Glass shatter: a 2D canvas copy of the overlay, cut into radial shards ----
     function shatter(ix, iy, done) {
-      var W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+      var W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, Math.min(W, H) < 820 ? 1.5 : 2); // phones and tablets: lighter shards
       var bg = getComputedStyle(el).backgroundColor;
       var mark = el.querySelector('.preloader__mark');
       var markRect = mark.getBoundingClientRect();

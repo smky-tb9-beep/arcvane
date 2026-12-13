@@ -110,8 +110,16 @@ const chapters = [
     .chapters__star { right: -4px; font-size: 16px; }
     .nextup { top: calc(100% + 22px); right: -2px; }
     .nextup__btn { width: 28px; height: 28px; font-size: 0.85rem; }
+    /* Phones: the rail is a quiet progress marker; its tiny ticks were easy to hit by accident while
+       scrolling at the screen edge (and jumped the page), so only the arrow takes taps. */
+    .chapters__list { pointer-events: none; }
     /* Phones: just the arrow, so nothing ever covers the content. */
     .nextup.is-peek .nextup__text { max-width: 0; opacity: 0; padding: 0; }
+  }
+  /* Fingers: a 44px tap area around the small arrow, without changing how it looks. */
+  @media (pointer: coarse) {
+    .nextup { padding: 8px; margin: -8px; }
+    .chapters__link { padding-block: 6px; }
   }
   @media (prefers-reduced-motion: reduce) { .nextup__btn { animation: none; } }
 </style>

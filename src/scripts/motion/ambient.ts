@@ -25,7 +25,8 @@ function startField(): void {
   const prefs = getPrefs();
   const GAP = 30;
   const RADIUS = 170;
-  const dpr = Math.min(devicePixelRatio || 1, 2);
+  // Phones and tablets: a lighter field (lower resolution, 30 fps) so it never competes with scrolling.
+  const dpr = Math.min(devicePixelRatio || 1, prefs.touch ? 1.5 : 2);
   let w = 0, h = 0;
   let dot = 'rgba(0,0,0,0.2)';
   let accent = '#9cff33';
@@ -98,7 +99,13 @@ function startField(): void {
     document.addEventListener('pointerleave', () => { mouse.on = false; });
   }
   let raf = 0;
-  const frame = (now: number) => { draw(now / 1000); raf = requestAnimationFrame(frame); };
+  let lastDraw = 0;
+  const frame = (now: number) => {
+    raf = requestAnimationFrame(frame);
+    if (prefs.touch && now - lastDraw < 32) return;
+    lastDraw = now;
+    draw(now / 1000);
+  };
   raf = requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => {
     cancelAnimationFrame(raf);

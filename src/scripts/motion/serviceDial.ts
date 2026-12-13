@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { getLenis } from './lenis';
+import { isTouch } from './prefs';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -13,7 +14,8 @@ gsap.registerPlugin(ScrollTrigger);
  * Scrolling stops on each service: with smooth scrolling on (desktop mouse or trackpad), the section
  * catches the scroll as it pins and each wheel gesture or key press moves exactly one service, eased
  * into place. Past the last service (or before the first) the next gesture lets the page carry on.
- * Without smooth scrolling (touch tablets) the pin snaps to the nearest service instead.
+ * Touch tablets: no catching and no snapping (both fought the finger's momentum). The services simply step
+ * through as you swipe, over a shorter track, with lighter transitions (no blur filters).
  * Small screens keep the list with the skewed slide-in rows. Reduced motion never gets here (plain list).
  * Returns a cleanup.
  */
@@ -34,6 +36,13 @@ export function initServiceDial(root: ParentNode = document): () => void {
     const parts = (el: HTMLElement) => el.querySelectorAll<HTMLElement>('.num, .svc__name, .svc__text, .svc__go');
     const notes = (el: HTMLElement) => el.querySelectorAll<HTMLElement>('.svc__tags li');
 
+    const touch = isTouch();
+    const blur = (px: number) => (touch ? 'none' : `blur(${px}px)`);
+    if (touch) {
+      const next = sec.querySelector('.svc-hint__next'), last = sec.querySelector('.svc-hint__last');
+      if (next) next.textContent = 'Swipe up for the next service';
+      if (last) last.textContent = 'Swipe to continue';
+    }
     sec.classList.add('is-dial');
     panel.classList.add('tone-ink');
 
@@ -51,13 +60,13 @@ export function initServiceDial(root: ParentNode = document): () => void {
         return;
       }
       if (prev) {
-        gsap.to(parts(prev), { y: -50 * dir, opacity: 0, filter: 'blur(8px)', duration: 0.5, ease: 'power2.in', stagger: 0.03, overwrite: true });
+        gsap.to(parts(prev), { y: -50 * dir, opacity: 0, filter: blur(8), duration: touch ? 0.35 : 0.5, ease: 'power2.in', stagger: 0.03, overwrite: true });
         gsap.to(notes(prev), { opacity: 0, x: 12, duration: 0.3, overwrite: true });
         gsap.to(prev, { opacity: 0, duration: 0.01, delay: 0.5, overwrite: true });
       }
       gsap.set(next, { opacity: 1, overwrite: true });
-      gsap.fromTo(parts(next), { y: 60 * dir, opacity: 0, filter: 'blur(8px)' },
-        { y: 0, opacity: 1, filter: 'blur(0px)', duration: 1, ease: 'expo.out', stagger: 0.06, delay: 0.25, overwrite: true });
+      gsap.fromTo(parts(next), { y: 60 * dir, opacity: 0, filter: blur(8) },
+        { y: 0, opacity: 1, filter: blur(0), duration: touch ? 0.7 : 1, ease: 'expo.out', stagger: 0.06, delay: 0.25, overwrite: true });
       gsap.fromTo(notes(next), { opacity: 0, x: 16 }, { opacity: 1, x: 0, duration: 0.8, ease: 'expo.out', stagger: 0.07, delay: 0.45, overwrite: true });
     };
     show(0, true);
@@ -83,14 +92,12 @@ export function initServiceDial(root: ParentNode = document): () => void {
 
     const lenis = getLenis();
     const st = ScrollTrigger.create({
-      trigger: stage, start: 'top top', end: () => `+=${innerHeight * 0.5 * n}`,
+      trigger: stage, start: 'top top', end: () => `+=${innerHeight * (touch ? 0.32 : 0.5) * n}`,
       pin: true, anticipatePin: 1,
       // Sections further down set up their own triggers too; this pin must be measured first so they sit below its extra height.
       refreshPriority: 3,
       onUpdate: (self) => progressTo(self.progress),
       onToggle: (self) => onToggle(self.isActive, self.direction),
-      // No smooth scrolling (touch): let native scrolling settle on the nearest service.
-      snap: lenis ? undefined : { snapTo: 1 / (n - 1), duration: { min: 0.25, max: 0.6 }, delay: 0.08, ease: 'power2.inOut' },
     });
     // A pixel inside each end, so the first and last steps count as pinned.
     const stepY = (i: number) => Math.round(st.start + 1 + (i / (n - 1)) * (st.end - st.start - 2));

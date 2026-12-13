@@ -54,7 +54,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
   import { gsap } from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { onPage } from '../scripts/motion/transitions';
-  import { getPrefs } from '../scripts/motion/prefs';
+  import { getPrefs, isTouch } from '../scripts/motion/prefs';
   import { createClothLine } from '../scripts/gl/clothLine';
   gsap.registerPlugin(ScrollTrigger);
 
@@ -116,6 +116,10 @@ const pad = (n: number) => String(n).padStart(2, '0');
       sum: now.querySelector<HTMLElement>('.indetail__sum')!,
     };
 
+    const lead = sec.querySelector<HTMLElement>('.indetail__lead');
+    const leadText = lead?.textContent ?? '';
+    if (lead && isTouch()) lead.textContent = 'Screens from every build, hung on one line. Swipe to pull it toward you, tap a print to read it, tap again to open the project.';
+
     // Hovering a print swaps the intro for that print's project details.
     let shownInfo = -1;
     const showInfo = (i: number) => {
@@ -159,15 +163,28 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
     let mx = -1, my = -1;
     const repick = () => { if (mx >= 0) setHover(line.pick(mx, my)); };
-    const onMove = (e: PointerEvent) => { const r = scene.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; repick(); };
-    const onLeave = () => { mx = -1; setHover(-1); };
-    const onClick = () => { if (line.hovered >= 0) links[line.hovered].click(); };
+    // Touch moves only while scrolling, so it never hovers: a finger would flicker the details on every swipe.
+    const onMove = (e: PointerEvent) => { if (e.pointerType === 'touch') return; const r = scene.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; repick(); };
+    const onLeave = (e: PointerEvent) => { if (e.pointerType === 'touch') return; mx = -1; setHover(-1); };
+    let lastType = 'mouse';
+    const onDown = (e: PointerEvent) => { lastType = e.pointerType; };
+    const onClick = (e: MouseEvent) => {
+      if (lastType === 'touch') {
+        // Touch: the first tap on a print brings it forward and shows its project; a second tap opens it.
+        const r = scene.getBoundingClientRect();
+        const i = line.pick(e.clientX - r.left, e.clientY - r.top);
+        if (i < 0) { setHover(-1); return; }
+        if (i !== line.hovered) { setHover(i); return; }
+      }
+      if (line.hovered >= 0) links[line.hovered].click();
+    };
     // While the line moves under a still mouse, keep the hover on the print that is under it.
     const tick = () => { if (mx >= 0) repick(); };
     gsap.ticker.add(tick);
     scene.addEventListener('pointermove', onMove);
     scene.addEventListener('pointerleave', onLeave);
     scene.addEventListener('click', onClick);
+    scene.addEventListener('pointerdown', onDown);
 
     // Keyboard: the real links stay in the page (hidden); focusing one brings its print forward.
     const onFocus = (e: FocusEvent) => {
@@ -186,9 +203,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
       scene.removeEventListener('pointermove', onMove);
       scene.removeEventListener('pointerleave', onLeave);
       scene.removeEventListener('click', onClick);
+      scene.removeEventListener('pointerdown', onDown);
       scene.removeEventListener('focusin', onFocus);
       scene.removeEventListener('focusout', onBlur);
       line.destroy();
+      if (lead) lead.textContent = leadText;
       info.classList.remove('is-showing');
       sec.classList.remove('is-line');
     };

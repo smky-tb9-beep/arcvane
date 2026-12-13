@@ -4,6 +4,9 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { getPrefs } from './prefs';
 
 gsap.registerPlugin(ScrollTrigger);
+// Phones and tablets: the browser toolbar showing or hiding is not a real resize, so it must not
+// re-measure every pin mid-swipe (that is what made pinned sections jump on touch).
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 let lenis: Lenis | null = null;
 const tick = (time: number) => lenis?.raf(time * 1000);

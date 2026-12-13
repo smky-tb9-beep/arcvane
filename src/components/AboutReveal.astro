@@ -47,17 +47,42 @@ const grid = work.slice(0, 6);
   import { getPrefs } from '../scripts/motion/prefs';
   import { getTier } from '../scripts/gl/quality';
   import { createLoop } from '../scripts/gl/loop';
+  import { gsap } from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  gsap.registerPlugin(ScrollTrigger);
 
   const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
   const span = (x: number, a: number, b: number) => clamp01((x - a) / (b - a));
   const easeOut = (t: number) => 1 - (1 - t) ** 3;
   const easeIn = (t: number) => t * t;
 
+  /**
+   * Phones and small tablets: the same idea without the 3D stage or a pin. The two headline lines slide in
+   * from opposite sides with the scroll, the caption follows, and the project cards (a swipeable row on
+   * phones) wipe up into view one after another. Transforms and clip-paths only, so it stays smooth.
+   */
+  function mountLite(root: HTMLElement): () => void {
+    const ctx = gsap.context(() => {
+      const l1 = root.querySelector<HTMLElement>('.about__hl--1 span');
+      const l2 = root.querySelector<HTMLElement>('.about__hl--2 span');
+      const tl = gsap.timeline({ scrollTrigger: { trigger: root, start: 'top 92%', end: 'top 30%', scrub: 0.5 } });
+      if (l1) tl.fromTo(l1, { xPercent: -28, autoAlpha: 0.15 }, { xPercent: 0, autoAlpha: 1, ease: 'none' }, 0);
+      if (l2) tl.fromTo(l2, { xPercent: 28, autoAlpha: 0.15 }, { xPercent: 0, autoAlpha: 1, ease: 'none' }, 0);
+      gsap.from(root.querySelector('.about__cap'), { autoAlpha: 0, y: 18, duration: 0.9, ease: 'expo.out', scrollTrigger: { trigger: root, start: 'top 60%' } });
+      const cards = root.querySelectorAll<HTMLElement>('.about__card');
+      gsap.from(cards, {
+        clipPath: 'inset(100% 0% 0% 0% round 6px)', y: 30, duration: 1.1, ease: 'expo.out', stagger: 0.09, clearProps: 'clipPath,transform',
+        scrollTrigger: { trigger: root.querySelector('.about__grid'), start: 'top 85%' },
+      });
+    }, root);
+    return () => ctx.revert();
+  }
+
   onPage(() => {
     const root = document.querySelector<HTMLElement>('[data-section="about-reveal"]');
     if (!root) return;
-    if (getPrefs().reducedMotion || matchMedia('(max-width: 860px)').matches) return;
+    if (getPrefs().reducedMotion) return;
+    if (matchMedia('(max-width: 860px)').matches) return mountLite(root);
 
     const stage = root.querySelector<HTMLElement>('.about__stage')!;
     const l1 = root.querySelector<HTMLElement>('.about__hl--1')!;
@@ -165,6 +190,7 @@ const grid = work.slice(0, 6);
   .about__kicker { display: flex; align-items: center; gap: 10px; font-family: var(--f-mono); font-size: var(--fs-small); font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text); margin-bottom: clamp(20px, 3vw, 40px); }
   .about__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-accent); }
   .about__hl { font-weight: 400; font-size: clamp(2.6rem, 8.4vw, 8.2rem); line-height: 0.95; letter-spacing: -0.055em; text-transform: uppercase; color: var(--c-ink); }
+  .about__hl span { display: inline-block; }
   .about__hl--2 span { color: var(--c-accent-ink); }
   .about__cap { max-width: 34ch; margin-bottom: clamp(32px, 5vw, 64px); font-size: var(--fs-small); font-weight: 500; letter-spacing: 0.03em; line-height: 1.35; text-transform: uppercase; color: var(--c-text); }
   .about__hl--2 { margin-bottom: 20px; }
@@ -187,10 +213,24 @@ const grid = work.slice(0, 6);
     .about__foot { grid-template-columns: 1fr; }
     .about__tags { text-align: left; }
   }
-  @media (max-width: 520px) { .about__grid { grid-template-columns: 1fr; } }
+  /* Phones: the cards become a row you swipe through, each one snapping into place. */
+  @media (max-width: 640px) {
+    .about__grid { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);
+      margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter) 14px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .about__grid::-webkit-scrollbar { display: none; }
+    .about__card { flex: 0 0 78%; scroll-snap-align: start; }
+    .about__hl { font-size: min(2.6rem, 10vw); }
+  }
+  /* Touch has no hover: show the project names on the cards. */
+  @media (hover: none) {
+    .about__card a:hover img { transform: none; }
+    .about.is-3d.is-grid .about__name { opacity: 1; translate: 0 0; }
+  }
 
   /* ---------- 3D reveal (desktop, motion allowed): one tall track with a pinned stage ---------- */
   .about.is-3d { height: 500vh; padding: 0; }
+  /* Tablets: the same reveal over a shorter track, so a few swipes carry it through. */
+  @media (hover: none), (pointer: coarse) { .about.is-3d { height: 380vh; } }
   /* Cards stay hidden until the 3D layout has placed them, so they never jump (and count as layout shift). */
   .about.is-3d:not(.is-placed) .about__grid { visibility: hidden; }
   .about.is-3d .about__stage { display: block; position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }

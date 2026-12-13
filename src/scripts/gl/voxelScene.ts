@@ -83,7 +83,8 @@ export async function createVoxelScene(canvas: HTMLCanvasElement, tier: Exclude<
   const camera = new PerspectiveCamera(24, 1, 1, 4000);
   const fovT = Math.tan((24 * Math.PI) / 360);
 
-  const cols = innerWidth < 760 ? 92 : tier === 'high' ? 150 : 120;
+  // Fewer, chunkier pixels on phones: a third of the cubes to animate each frame, and it still reads as the word.
+  const cols = innerWidth < 480 ? 76 : innerWidth < 760 ? 92 : tier === 'high' ? 150 : 120;
   const cells = sampleWord(cols);
   const N = cells.x.length;
 
@@ -139,7 +140,11 @@ export async function createVoxelScene(canvas: HTMLCanvasElement, tier: Exclude<
 
   // Layout: cells → world units. 1 unit = one cell; z = 0 maps 1 unit to `cellPx` screen pixels.
   let cellPx = 8, ox = 0, oy = 0, starCx = 0, Dcam = 300;
+  // Size from the canvas itself (the 100svh hero stage), not the window: on phones the window grows and
+  // shrinks with the browser toolbar, which used to stretch the word and pull it off the HTML letters.
+  const size = () => { vw = canvas.clientWidth || innerWidth; vh = canvas.clientHeight || innerHeight; };
   let vw = innerWidth, vh = innerHeight;
+  size();
   const place = () => {
     const D = (vh / 2 / cellPx) / fovT;
     Dcam = D;
@@ -206,7 +211,7 @@ export async function createVoxelScene(canvas: HTMLCanvasElement, tier: Exclude<
 
   return {
     layout(rect, star) {
-      vw = innerWidth; vh = innerHeight;
+      size();
       cellPx = rect.width / cells.cols;
       ox = toWorldX(rect.left);
       // Centre the sampled rows on the HTML letters' box.
@@ -251,7 +256,7 @@ export async function createVoxelScene(canvas: HTMLCanvasElement, tier: Exclude<
       glow.intensity = 9000 * span(st.p, 0.05, 0.3) * (1 - span(st.p, 0.38, 0.55));
       renderer.render(scene, camera);
     },
-    resize() { vw = innerWidth; vh = innerHeight; place(); renderer.setSize(vw, vh, false); },
+    resize() { size(); place(); renderer.setSize(vw, vh, false); },
     refreshColors,
     dispose() {
       geo.dispose(); ink.dispose(); lime.dispose();
