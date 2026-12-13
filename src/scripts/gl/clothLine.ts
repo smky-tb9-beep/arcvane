@@ -199,18 +199,24 @@ export function createClothLine(opts: ClothLineOptions): ClothLine | null {
     pick, start, stop, destroy,
   };
 
-  let cw = 1, ch = 1, dpr = 1, proj = perspective(FOV, 1, 0.1, 100);
+  // Tall screens (phones): keep the sideways view of a 1.2 : 1 frame so the prints are never cropped, and
+  // hang the line lower, under the text. Phones and tablets also draw at a lighter resolution.
+  let cw = 1, ch = 1, dpr = 1, fov = FOV, lift = 0, shift = 0, proj = perspective(FOV, 1, 0.1, 100);
   const resize = () => {
-    dpr = Math.min(devicePixelRatio || 1, 2);
+    dpr = Math.min(devicePixelRatio || 1, matchMedia('(hover: none), (pointer: coarse)').matches ? 1.5 : 2);
     cw = canvas.clientWidth || 1; ch = canvas.clientHeight || 1;
     for (const c of [canvas, overlay]) { c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr); }
-    proj = perspective(FOV, cw / ch, 0.1, 100);
+    const a = cw / ch;
+    fov = a < 1.2 ? 2 * Math.atan((Math.tan(FOV / 2) * 1.2) / a) : FOV;
+    lift = a < 1.2 ? -Math.min(1.1, (1.2 - a) * 1.4) : 0;
+    shift = a < 1.2 ? Math.min(0.75, (1.2 - a) * 1.0) : 0; // and a little to the right, so the first print is whole
+    proj = perspective(fov, a, 0.1, 100);
   };
   resize();
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
 
-  const posAt = (s: number) => [ORIGIN[0] + s * DIR[0], ORIGIN[1] + s * DIR[1], ORIGIN[2] + s * DIR[2]];
+  const posAt = (s: number) => [ORIGIN[0] + shift + s * DIR[0], ORIGIN[1] + lift + s * DIR[1], ORIGIN[2] + s * DIR[2]];
   const fade = (s: number) => (s < -1.3 ? Math.max(0, 1 + (s + 1.3) / 0.8) : s > 6.5 ? Math.max(0, 1 - (s - 6.5) / 1.5) : 1);
 
   let raf = 0, last = 0, t0 = performance.now(), lastOffset = 0, vel = 0, destroyed = false;
@@ -332,7 +338,7 @@ export function createClothLine(opts: ClothLineOptions): ClothLine | null {
 
   // Ray from the camera through the point, into each print's own space, onto its (flat) plane.
   function pick(x: number, y: number): number {
-    const tanY = Math.tan(FOV / 2), tanX = tanY * (cw / ch);
+    const tanY = Math.tan(fov / 2), tanX = tanY * (cw / ch);
     const d = [((x / cw) * 2 - 1) * tanX, (1 - (y / ch) * 2) * tanY, -1];
     let best = -1, bestT = Infinity;
     prints.forEach((p, i) => {

@@ -34,6 +34,9 @@ const cards = await Promise.all(work.map(async (w, i) => {
   const [rx, ry, rz] = CSS_REST[device as keyof typeof CSS_REST];
   const landscape = [w.data.cover, ...w.data.gallery.filter((g) => g.width >= g.height)];
   const shots = await Promise.all(landscape.map((g) => url(g, 2400)));
+  // Phones: the same screenshots at a size their memory can hold (the 3D showroom loads them all up front).
+  const shotsSm = await Promise.all(landscape.map((g) => url(g, 1000)));
+  const mobileSm = portrait ? await url(portrait, 560) : '';
   const mobile = portrait ? await url(portrait, 1170) : '';
   const full = w.data.full ? await url(w.data.full, 1600) : '';
   const mobileFull = w.data.mobileFull ? await url(w.data.mobileFull, 780) : '';
@@ -41,7 +44,7 @@ const cards = await Promise.all(work.map(async (w, i) => {
   const callouts = w.data.metrics.length
     ? w.data.metrics.map((m) => ({ value: m.value, label: m.label }))
     : w.data.services.slice(0, 3).map((sv) => ({ value: getService(sv)?.short ?? sv, label: 'Service' }));
-  return { w, device, img, rx, ry, rz, set: set.join(','), shots: JSON.stringify(shots), mobile, full, mobileFull, callouts };
+  return { w, device, img, rx, ry, rz, set: set.join(','), shots: JSON.stringify(shots), shotsSm: JSON.stringify(shotsSm), mobile, mobileSm, full, mobileFull, callouts };
 }));
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
@@ -81,8 +84,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
     </div>
 
     <div class="devices__scene">
-      {cards.map(({ w, device, img, rx, ry, rz, set, shots, mobile, full, mobileFull }) => (
-        <a class:list={['tile', `tile--${device}`]} data-set={set} data-shots={shots} data-mobile={mobile} data-full={full} data-mobile-full={mobileFull} data-title={w.data.title} href={withBase(`/work/${w.id}`)} data-cursor="View" aria-label={`${w.data.title} case study`}>
+      {cards.map(({ w, device, img, rx, ry, rz, set, shots, shotsSm, mobile, mobileSm, full, mobileFull }) => (
+        <a class:list={['tile', `tile--${device}`]} data-set={set} data-shots={shots} data-shots-sm={shotsSm} data-mobile={mobile} data-mobile-sm={mobileSm} data-full={full} data-mobile-full={mobileFull} data-title={w.data.title} href={withBase(`/work/${w.id}`)} data-cursor="View" aria-label={`${w.data.title} case study`}>
           <span class="d3">
             <span class="d3__body" data-rx={rx} data-ry={ry} data-rz={rz} style={`transform:rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg)`}>
               <span class:list={['slab', device === 'laptop' && 'd3__lid']}>
@@ -145,10 +148,12 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
     // Desktop: the stage pins and shows one device at a time. Each flies in from deep space, turns while you read,
     // then flies past the camera as the next arrives. Visibility, not opacity: opacity < 1 flattens preserve-3d.
-    mm.add('(min-width: 761px)', () => {
-      // Touch tablets get the lighter show: the CSS 3D devices (no three.js scene and its 4K textures, which
-      // ran iPads out of memory), a shorter track and a tighter scrub, and no pointer lean that lurched on every swipe.
+    mm.add('all', () => {
+      // Every screen gets the show. Phones and tablets: the showroom loads lighter screenshots (the 2400px ones
+      // ran them out of memory), a shorter track and a tighter scrub, and no pointer lean that lurched on every swipe.
+      // Phones lay it out portrait: the project text on top, the devices centred below.
       const touch = isTouch();
+      const small = innerWidth < 761;
       stage.classList.add('is-show');
       bodies.forEach((b) => gsap.set(b, { ...rest(b), z: 0, x: 0, y: 0 }));
       gsap.set(tiles.slice(1), { visibility: 'hidden' });
@@ -166,7 +171,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
         onUpdate: () => { count.textContent = String(Math.min(n, Math.floor(tl.time()) + 1)).padStart(2, '0'); },
         scrollTrigger: {
           // 1.6 screens of scroll per project, so entrances and exits play out slowly rather than on a single wheel flick
-          trigger: stage, start: 'top top', end: () => `+=${innerHeight * (touch ? 1.1 : 1.6) * (n + 1.2)}`, pin: true, scrub: touch ? 0.8 : 1.6, anticipatePin: 1, refreshPriority: 2,
+          trigger: stage, start: 'top top', end: () => `+=${innerHeight * (small ? 0.9 : touch ? 1.1 : 1.6) * (n + 1.2)}`, pin: true, scrub: touch ? 0.8 : 1.6, anticipatePin: 1, refreshPriority: 2,
         },
       });
       tiles.forEach((t, i) => {
@@ -208,7 +213,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
       io.observe(stage);
       const mountGL = async () => {
         const tier = await getTier();
-        if (dead || tier === 'static' || touch) return;
+        if (dead || tier === 'static') return;
         const canvas = document.createElement('canvas');
         canvas.className = 'devices__gl';
         canvas.setAttribute('aria-hidden', 'true');
@@ -219,10 +224,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
           const { createShowroom } = await import('../scripts/gl/showroom');
           room = await createShowroom(canvas, tier, tiles.map((t) => ({
             set: t.dataset.set!.split(',') as import('../scripts/gl/showroom').Kind[],
-            shots: JSON.parse(t.dataset.shots!) as string[],
-            mobile: t.dataset.mobile ?? '',
-            full: t.dataset.full ?? '',
-            mobileFull: t.dataset.mobileFull ?? '',
+            // Touch devices get the lighter images and no whole-page captures (those scroll on mouse hover only).
+            shots: JSON.parse((touch ? t.dataset.shotsSm : t.dataset.shots)!) as string[],
+            mobile: (touch ? t.dataset.mobileSm : t.dataset.mobile) ?? '',
+            full: touch ? '' : t.dataset.full ?? '',
+            mobileFull: touch ? '' : t.dataset.mobileFull ?? '',
             title: t.dataset.title ?? '',
           })));
         } catch (err) { canvas.remove(); console.warn('[work] 3D disabled:', err); return; }
@@ -315,13 +321,6 @@ const pad = (n: number) => String(n).padStart(2, '0');
       return () => { dead = true; io.disconnect(); glOff(); stage.classList.remove('is-show'); removeEventListener('pointermove', onMove); };
     });
 
-    // Phones: devices stack and each turns in 3D as it scrolls past.
-    mm.add('(max-width: 760px)', () => {
-      bodies.forEach((b) => {
-        const r = rest(b);
-        gsap.fromTo(b, { ...r, rotateY: r.rotateY - 40, rotateX: r.rotateX + 20 }, { ...r, rotateY: r.rotateY + 15, ease: 'none', scrollTrigger: { trigger: b, start: 'top bottom', end: 'bottom top', scrub: 0.6 } });
-      });
-    });
     return () => { floatIO.disconnect(); mm.revert(); gsap.killTweensOf(stage.querySelectorAll('.d3, .tile__shadow')); };
   });
 </script>
@@ -440,6 +439,21 @@ const pad = (n: number) => String(n).padStart(2, '0');
   .is-show:not(.has-anchors) .callout:nth-child(2) { left: 44%; top: 46%; }
   .is-show:not(.has-anchors) .callout:nth-child(3) { left: 44%; top: 66%; }
   .has-anchors .callout { left: 0; top: 0; }
+  /* Phones: the project text across the top, the device centred below it, no side callouts. */
+  @media (max-width: 760px) {
+    .is-show::before { left: 50%; top: 64%; width: 120vw; height: 120vw; }
+    .devices__count { top: 84px; }
+    .info { top: 112px; translate: none; left: var(--gutter); right: var(--gutter); width: auto; }
+    .info__title { font-size: clamp(1.7rem, 8vw, 2.3rem); margin: 6px 0 4px; }
+    .info__sum { margin: 10px 0 14px; font-size: 0.9rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .info__link { padding: 10px 20px; font-size: 0.9rem; }
+    .is-show .tile { left: 50%; top: 68%; }
+    .is-show .tile--monitor { --size: 82vw; }
+    .is-show .tile--laptop { --size: 64vw; translate: -50% -60%; }
+    .is-show .tile--tablet { --size: 46vw; }
+    .is-show .tile--phone { --size: 30vw; }
+    .is-show .devices__callouts { display: none; }
+  }
   :global(.devices__gl) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
   .has-gl .devices__scene { opacity: 0; pointer-events: none; }
 </style>

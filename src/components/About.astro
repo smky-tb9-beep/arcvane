@@ -1,8 +1,8 @@
 ---
 import { statements } from '../data/home';
 // DesignCube-style About: a giant ABOUT*US title fades back while a 3D block rotates through
-// four numbered faces as you scroll. Without JS, on phones or with reduced motion the faces
-// are a plain stacked list (the section only becomes 3D when the script adds `.is-3d`).
+// four numbered faces as you scroll (phones too, sized for the narrow screen). Without JS or with
+// reduced motion the faces are a plain stacked list (the section only becomes 3D when the script adds `.is-3d`).
 ---
 <section class="about" data-section="about" aria-labelledby="about-title">
   <div class="about__stage">
@@ -36,22 +36,6 @@ import { statements } from '../data/home';
     if (!root) return;
     const p = getPrefs();
     if (p.reducedMotion) return;
-    if (matchMedia('(max-width: 860px)').matches) {
-      // Phones: no pinned prism, but the same idea card by card. Each statement folds up out of the page
-      // like a face of the block turning towards you, its big number slides across behind it, and the
-      // ABOUT*US title fades back as the statements take over.
-      root.classList.add('is-lite');
-      const ctx = gsap.context(() => {
-        gsap.fromTo('.about__title', { '--fade': 0 }, { '--fade': 1, ease: 'none', scrollTrigger: { trigger: '.about__scene', start: 'top 85%', end: 'top 25%', scrub: true } });
-        gsap.utils.toArray<HTMLElement>('[data-face]').forEach((face) => {
-          gsap.timeline({ scrollTrigger: { trigger: face, start: 'top bottom', end: 'top 55%', scrub: 0.6 } })
-            .fromTo(face, { rotateX: -62, y: 50, autoAlpha: 0.2, transformOrigin: '50% 0%' }, { rotateX: 0, y: 0, autoAlpha: 1, ease: 'power2.out' }, 0)
-            .fromTo(face.querySelectorAll('.face__corner'), { scale: 2.2, autoAlpha: 0 }, { scale: 1, autoAlpha: 0.5, ease: 'power2.out' }, 0.3);
-          gsap.fromTo(face.querySelector('.face__num'), { xPercent: 40 }, { xPercent: -25, ease: 'none', scrollTrigger: { trigger: face, start: 'top bottom', end: 'bottom top', scrub: true } });
-        });
-      }, root);
-      return () => { ctx.revert(); root.classList.remove('is-lite'); };
-    }
 
     root.classList.add('is-3d');
     const prism = root.querySelector<HTMLElement>('.prism')!;
@@ -86,12 +70,19 @@ import { statements } from '../data/home';
   .face__corner--tl { left: 8px; top: 8px; border-left: 1px solid; border-top: 1px solid; }
   .face__corner--br { right: 8px; bottom: 8px; border-right: 1px solid; border-bottom: 1px solid; }
   .about__scroll { display: none; }
-  /* Phones (motion allowed): the title fades back as the statements fold in. */
-  .about.is-lite .about__title { color: color-mix(in srgb, var(--c-faint) calc(var(--fade, 0) * 70%), var(--c-ink)); }
-  .about.is-lite .prism { perspective: 900px; }
 
   /* 3D mode (desktop, motion allowed): pinned stage, title behind, rotating prism in front. */
   .about.is-3d { height: 420vh; padding-block: 0; }
+  /* Phones and tablets: the same turning block, on a shorter track and sized for a narrow screen. */
+  @media (hover: none), (pointer: coarse) { .about.is-3d { height: 330vh; } }
+  @media (max-width: 760px) {
+    .about.is-3d { --h: clamp(300px, 46svh, 380px); }
+    .about.is-3d .about__scene { width: calc(100vw - 2 * var(--gutter)); perspective: 1000px; }
+    .about.is-3d .face { padding: 26px 22px; gap: 14px; }
+    .about.is-3d .face__text { font-size: clamp(1.25rem, 5.6vw, 1.6rem); max-width: none; }
+    .about.is-3d .face__num { font-size: 7.5rem; top: auto; bottom: -0.12em; translate: none; }
+    .about.is-3d .about__scroll { bottom: 24px; width: 26px; height: 54px; }
+  }
   .about.is-3d .about__stage { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; overflow: hidden; }
   .about.is-3d .about__title { position: absolute; top: 50%; left: 0; right: 0; translate: 0 -50%; }
   .about.is-3d .about__scene { position: relative; margin: 0; width: min(88vw, 1180px); height: var(--h); perspective: 1400px; }

@@ -109,7 +109,6 @@ const pad = (n: number) => String(n).padStart(2, '0');
     const rail = sec?.querySelector<HTMLElement>('.indetail__line');
     if (rail) shuffleLine(rail); // before anything reads the order, so the grid fallback is shuffled too
     if (!sec || getPrefs().reducedMotion) return;
-    if (!matchMedia('(min-width: 761px)').matches) return mountLite(sec);
 
     const stage = sec.querySelector<HTMLElement>('.indetail__stage')!;
     const scene = sec.querySelector<HTMLElement>('.indetail__scene')!;
@@ -126,7 +125,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
         return { paper: hex(cs.getPropertyValue(dark ? '--print-paper-dark' : '--print-paper')), wire: cs.getPropertyValue('--print-wire').trim() || '#555', dark };
       },
     });
-    if (!line) { sec.classList.remove('is-line'); return; } // no WebGL2: keep the grid
+    if (!line) { sec.classList.remove('is-line'); return mountLite(sec); } // no WebGL2: the grid, with lighter motion
 
     const now = sec.querySelector<HTMLElement>('.indetail__now')!;
     const info = sec.querySelector<HTMLElement>('.indetail__info')!;
@@ -165,7 +164,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
     let st: ScrollTrigger;
     const ctx = gsap.context(() => {
       st = ScrollTrigger.create({
-        trigger: stage, start: 'top top', end: () => `+=${innerHeight * 0.32 * n}`,
+        trigger: stage, start: 'top top', end: () => `+=${innerHeight * (isTouch() ? 0.22 : 0.32) * n}`,
         pin: true, anticipatePin: 1,
         refreshPriority: 1, // measured before the sections below it, so they sit under its extra height
         onUpdate: (self) => {
@@ -268,6 +267,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
   .is-line .indetail__lead { position: absolute; inset: 0 auto auto 0; transition: opacity 0.4s; }
   .is-line .indetail__now { display: block; position: relative; opacity: 0; visibility: hidden; }
   .is-line .indetail__info.is-showing .indetail__lead { opacity: 0; }
+  /* Phones: the text sits above the line, which hangs lower and larger on the tall screen. */
+  @media (max-width: 760px) {
+    .is-line .indetail__side { padding-top: 96px; }
+    .is-line .mega-title { font-size: clamp(2.6rem, 13vw, 3.6rem); }
+    .is-line .indetail__info { min-height: 8.5em; font-size: 0.92rem; margin-top: 16px; }
+    .is-line .indetail__title { font-size: 1.3rem; }
+    .is-line .indetail__count { top: auto; bottom: 24px; right: 50%; translate: 50% 0; }
+  }
   .indetail__rule { display: block; width: 48px; height: 1px; background: var(--c-line); margin-bottom: 18px; }
   .indetail__title { color: var(--c-ink); font-size: clamp(1.5rem, 2.2vw, 2.1rem); line-height: 1.1; margin: 0 0 10px; }
   .indetail__meta { margin: 0 0 12px; }

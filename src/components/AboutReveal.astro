@@ -5,7 +5,7 @@ import { withBase } from '../lib/url';
 // About: a scroll-driven reveal. Two headline lines slide across in opposite directions while a
 // ribbon of project cards spirals around the viewer in 3D (WebGPU / WebGL2), then the cards land
 // one by one in a calm grid that links to each case study. Everything follows one scroll number.
-// Without JS, on phones, with reduced motion or without a GPU, it is a static headline and card grid
+// Phones get the same stage, sized for a narrow screen. Without JS, with reduced motion or without a GPU it is a static headline and card grid
 // (the section only becomes the tall pinned stage when the script adds `.is-3d`).
 // Cover images stand in for video for now: the ribbon takes any image URL, so clips can replace them later.
 const work = await getAllWork();
@@ -114,7 +114,6 @@ const grid = work.slice(0, 6);
     const root = document.querySelector<HTMLElement>('[data-section="about-reveal"]');
     if (!root) return;
     if (getPrefs().reducedMotion) return;
-    if (matchMedia('(max-width: 860px)').matches) return mountLite(root);
 
     const stage = root.querySelector<HTMLElement>('.about__stage')!;
     const l1 = root.querySelector<HTMLElement>('.about__hl--1')!;
@@ -127,7 +126,9 @@ const grid = work.slice(0, 6);
 
     let disposed = false;
     let cleanup = () => {};
-    const fallback = () => { root.classList.remove('is-3d'); root.classList.add('is-flat'); ScrollTrigger.refresh(); };
+    // No GPU: the flat layout, with the lighter scroll motion so it still moves.
+    let offLite = () => {};
+    const fallback = () => { root.classList.remove('is-3d'); root.classList.add('is-flat'); offLite = mountLite(root); ScrollTrigger.refresh(); };
     root.classList.add('is-3d');
     requestAnimationFrame(() => ScrollTrigger.refresh());
 
@@ -207,6 +208,7 @@ const grid = work.slice(0, 6);
     return () => {
       disposed = true;
       cleanup();
+      offLite();
       root.classList.remove('is-3d', 'is-grid', 'is-flat', 'is-placed');
       [l1, l2, cap, rule].forEach((el) => el.removeAttribute('style'));
       root.style.removeProperty('--intro');
@@ -247,11 +249,11 @@ const grid = work.slice(0, 6);
   }
   /* Phones: the cards become a row you swipe through, each one snapping into place. */
   @media (max-width: 640px) {
-    .about__grid { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);
+    .about:not(.is-3d) .about__grid { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);
       margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter) 14px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .about__grid::-webkit-scrollbar { display: none; }
-    .about__card { flex: 0 0 78%; scroll-snap-align: start; perspective: 900px; }
-    .about__card a { transition: transform 0.25s ease-out; will-change: transform; }
+    .about:not(.is-3d) .about__card { flex: 0 0 78%; scroll-snap-align: start; perspective: 900px; }
+    .about:not(.is-3d) .about__card a { transition: transform 0.25s ease-out; will-change: transform; }
     .about__hl { font-size: min(2.6rem, 10vw); }
   }
   /* Touch has no hover: show the project names on the cards. */
@@ -264,6 +266,17 @@ const grid = work.slice(0, 6);
   .about.is-3d { height: 500vh; padding: 0; }
   /* Tablets: the same reveal over a shorter track, so a few swipes carry it through. */
   @media (hover: none), (pointer: coarse) { .about.is-3d { height: 380vh; } }
+  /* Phones: the same ribbon and grid (two columns, three rows), with the type sized for a narrow screen. */
+  @media (max-width: 760px) {
+    .about.is-3d .about__stage { --hl: min(40px, 9.6vw); }
+    .about.is-3d .about__hl--1 span { margin-right: 6vw; }
+    .about.is-3d .about__hl--2 span { margin-left: 6vw; }
+    .about.is-3d .about__cap { font-size: 11px; width: 22em; }
+    .about.is-3d .about__kicker { top: calc(37.5% - 30px); }
+    .about.is-3d .about__lede, .about.is-3d .about__tags { display: none; }
+    .about.is-3d .about__foot { grid-template-columns: 1fr; justify-items: center; bottom: 18px; }
+    .about.is-3d .about__name { font-size: 9px; padding: 4px 8px; left: 6px; bottom: 6px; }
+  }
   /* Cards stay hidden until the 3D layout has placed them, so they never jump (and count as layout shift). */
   .about.is-3d:not(.is-placed) .about__grid { visibility: hidden; }
   .about.is-3d .about__stage { display: block; position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }

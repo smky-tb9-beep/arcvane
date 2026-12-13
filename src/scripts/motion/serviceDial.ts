@@ -16,7 +16,7 @@ gsap.registerPlugin(ScrollTrigger);
  * into place. Past the last service (or before the first) the next gesture lets the page carry on.
  * Touch tablets: no catching and no snapping (both fought the finger's momentum). The services simply step
  * through as you swipe, over a shorter track, with lighter transitions (no blur filters).
- * Small screens keep the list with the skewed slide-in rows. Reduced motion never gets here (plain list).
+ * Phones get the same dial, sized for a narrow screen. Reduced motion never gets here (plain list).
  * Returns a cleanup.
  */
 export function initServiceDial(root: ParentNode = document): () => void {
@@ -24,7 +24,7 @@ export function initServiceDial(root: ParentNode = document): () => void {
   if (!sec) return () => {};
   const mm = gsap.matchMedia();
 
-  mm.add('(min-width: 761px)', () => {
+  mm.add('all', () => {
     const stage = sec.querySelector<HTMLElement>('.svc-stage')!;
     const panel = sec.querySelector<HTMLElement>('.svc-panel')!;
     const dial = sec.querySelector<HTMLElement>('.svc-dial')!;
@@ -192,13 +192,6 @@ export function initServiceDial(root: ParentNode = document): () => void {
       gsap.set([...items, ...items.flatMap((el) => [...parts(el), ...notes(el)]), panel, dial, arc], { clearProps: 'all' });
       head.removeAttribute('transform');
     };
-  });
-
-  mm.add('(max-width: 760px)', () => {
-    // Small screens: service rows slide in from the right with a slight skew that straightens as they land.
-    sec.querySelectorAll<HTMLElement>('.svc__item').forEach((el) => {
-      gsap.from(el, { xPercent: 8, skewX: -8, autoAlpha: 0, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 90%' } });
-    });
   });
 
   return () => mm.revert();

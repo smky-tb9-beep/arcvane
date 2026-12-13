@@ -389,13 +389,14 @@ export async function createShowroom(canvas: HTMLCanvasElement, tier: Exclude<Ti
       return st;
     });
 
-    let time = 0, cur = 0, visW = 1, visH = 1;
+    let time = 0, cur = 0, visW = 1, visH = 1, portrait = false;
     const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
 
     // Fit each stage into the frame: the hero, then companions beside it standing on the same floor, slightly in front.
     const layout = () => stages.forEach((st) => {
       const [hero, ...comps] = st.parts;
-      let s = Math.min((visH * 0.56) / hero.size.y, (visW * 0.36) / hero.size.x) * (hero.lid ? 0.78 : 1);
+      // Portrait (phones): the set is centred under the project text and may use most of the width.
+      let s = (portrait ? Math.min((visH * 0.34) / hero.size.y, (visW * 0.62) / hero.size.x) : Math.min((visH * 0.56) / hero.size.y, (visW * 0.36) / hero.size.x)) * (hero.lid ? 0.78 : 1);
       const measure = () => {
         const hw = hero.size.x * s, hh = hero.size.y * s;
         const cs = comps.map((c) => (hh * (COMPANION[c.kind]?.h ?? 0.5)) / c.size.y);
@@ -404,7 +405,8 @@ export async function createShowroom(canvas: HTMLCanvasElement, tier: Exclude<Ti
         return { hw, hh, cs, step, total: hw + comps.reduce((a, c, j) => a + step(c, j), 0) };
       };
       let m = measure();
-      if (m.total > visW * 0.44) { s *= (visW * 0.44) / m.total; m = measure(); }
+      const maxW = visW * (portrait ? 0.86 : 0.44);
+      if (m.total > maxW) { s *= maxW / m.total; m = measure(); }
       hero.holder.scale.setScalar(s);
       hero.holder.position.set(-(m.total - m.hw) / 2, 0, 0);
       hero.base.copy(hero.holder.position);
@@ -440,6 +442,7 @@ export async function createShowroom(canvas: HTMLCanvasElement, tier: Exclude<Ti
       camera.updateProjectionMatrix();
       visH = 2 * CAM_Z * Math.tan(MathUtils.degToRad(camera.fov / 2));
       visW = visH * camera.aspect;
+      portrait = camera.aspect < 0.9;
       layout();
     };
     resize();
@@ -533,8 +536,8 @@ export async function createShowroom(canvas: HTMLCanvasElement, tier: Exclude<Ti
         pointer.sx = MathUtils.damp(pointer.sx, pointer.x, 3, dt);
         pointer.sy = MathUtils.damp(pointer.sy, pointer.y, 3, dt);
         F = smooth((cur - n - 0.1) / 0.7); // finale: every stage gathers into one line-up
-        const ax = visW * 0.16, ay = -visH * 0.03, slot = (visW * 0.92) / n;
-        floor.position.set(MathUtils.lerp(ax, 0, F), ay - visH * 0.31, 0);
+        const ax = portrait ? 0 : visW * 0.16, ay = portrait ? -visH * 0.13 : -visH * 0.03, slot = (visW * 0.92) / n;
+        floor.position.set(MathUtils.lerp(ax, 0, F), ay - visH * (portrait ? 0.2 : 0.31), 0);
         reflection.target.position.copy(floor.position);
         stages.forEach((d, i) => {
           let l = (cur - i - 0.5) / 0.7;
