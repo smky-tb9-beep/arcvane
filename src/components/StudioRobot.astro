@@ -1,0 +1,55 @@
+---
+// The clay robot (scripts/gl/clayRobot.ts) beside the Studio intro: it looks at the cursor, walks
+// under it, waves hello and hops when tapped. Brand colours, and its backdrop follows the theme.
+// Without WebGL2 the card is removed, so the page simply keeps its single-column intro.
+---
+<div class="robot" data-robot role="img" aria-label="A lime clay robot that turns to look at your cursor and waves hello">
+  <p class="robot__hint label" aria-hidden="true">Tap me</p>
+</div>
+
+<script>
+  import { onPage } from '../scripts/motion/transitions';
+  import { mountClayRobot, CLAY_DEFAULTS } from '../scripts/gl/clayRobot';
+
+  const THEMES = {
+    light: { top: '#d9d5c9', bottom: '#f4f2ec', shadow: '#5b5748', shadowDepth: 35 },
+    dark: { top: '#1b1c1f', bottom: '#36383d', shadow: '#000000', shadowDepth: 55 },
+  };
+
+  onPage(() => {
+    const host = document.querySelector<HTMLElement>('[data-robot]');
+    if (!host) return;
+    const opts = CLAY_DEFAULTS();
+    opts.col = { clay: '#9cff33', visor: '#121212', eyes: '#f5f5f3' };
+    opts.animate = true;
+    opts.delay = 0.35;
+    const theme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+    const paint = () => { opts.bgc = { ...THEMES[theme()] }; host.dataset.theme = theme(); };
+    paint();
+    let robot: ReturnType<typeof mountClayRobot>;
+    try {
+      robot = mountClayRobot(host, () => opts);
+    } catch (err) {
+      console.warn('[robot] disabled:', err);
+      host.remove();
+      return;
+    }
+    if (!robot.ok) { robot.destroy(); host.remove(); return; }
+    host.classList.add('is-on');
+    const mo = new MutationObserver(() => { paint(); robot.wake(); });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => { mo.disconnect(); robot.destroy(); };
+  });
+</script>
+
+<style>
+  .robot {
+    position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 28px; overflow: hidden;
+    background: linear-gradient(180deg, #d9d5c9, #f4f2ec); box-shadow: 0 0 0 1px var(--c-line);
+    touch-action: pan-y; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+    opacity: 0; transition: opacity 0.6s ease;
+  }
+  .robot[data-theme='dark'] { background: linear-gradient(180deg, #1b1c1f, #36383d); }
+  .robot.is-on { opacity: 1; }
+  .robot__hint { position: absolute; z-index: 1; left: 18px; top: 16px; color: var(--c-text); pointer-events: none; }
+</style>
