@@ -6,7 +6,7 @@ const sub = { site: 'https://user.github.io', base: '/arcvane-website/' };
 
 describe('buildMeta', () => {
   it('uses the brand line as the home title', () => {
-    expect(buildMeta({ title: 'Home', description: 'd', path: '/' }, ctx).title).toBe('ARCVANE — Engineered for attention.');
+    expect(buildMeta({ title: 'Home', description: 'd', path: '/' }, ctx).title).toBe('ARCVANE — We build it. We run it. We grow it with you.');
   });
 
   it('suffixes inner page titles with the brand', () => {

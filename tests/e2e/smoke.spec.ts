@@ -8,7 +8,7 @@ test('home renders with brand, tagline and light background, no console errors',
   const res = await page.goto('/');
   expect(res?.status()).toBe(200);
   await expect(page.getByRole('heading', { level: 1, name: 'ARCVANE' })).toBeVisible();
-  await expect(page.locator('main').getByText('A digital studio building AI automation', { exact: false }).first()).toBeVisible();
+  await expect(page.locator('main').getByText('A digital product studio. We design and build', { exact: false }).first()).toBeVisible();
   const bg = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   expect(bg).toBe('rgb(244, 242, 236)');
   expect(errors).toEqual([]);

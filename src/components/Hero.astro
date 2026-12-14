@@ -1,6 +1,7 @@
 ---
 import { withBase } from '../lib/url';
 import ServiceTicker from './ServiceTicker.astro';
+import { BRAND, MOTTO } from '../lib/seo';
 
 // Hero: the giant ARC*VANE, rebuilt in 3D pixels on capable devices (see scripts/gl/voxelScene.ts).
 // Scrolling splits the word, the dark tone of the About section opens between the halves, the pixels
@@ -11,14 +12,14 @@ import ServiceTicker from './ServiceTicker.astro';
   <div class="hero__stage">
     <div class="hero__ticker"><ServiceTicker /></div>
 
-    <h1 class="hero__word mega" aria-label="ARCVANE">
+    <h1 class="hero__word mega" aria-label={BRAND}>
       <span class="hero__part" aria-hidden="true" data-text="ARC">ARC</span><span class="star" aria-hidden="true">*</span><span class="hero__part" aria-hidden="true" data-text="VANE">VANE</span>
     </h1>
 
     <div class="hero__lead">
       <p class="hero__intro">
-        A digital studio building AI automation, high-performance websites, SEO and social campaigns
-        that turn attention into growth.
+        A digital product studio. We design and build websites, platforms and AI tools, then run,
+        support and grow them long after launch.
       </p>
       <div class="hero__ctas">
         <a class="hero__cta" href={withBase('/work')} data-magnetic>Selected work</a>
@@ -27,7 +28,7 @@ import ServiceTicker from './ServiceTicker.astro';
     </div>
 
     <div class="hero__foot container">
-      <p class="hero__meta label">*Studio — Worldwide<br />AI · Web · SEO · Social</p>
+      <p class="hero__meta label">*Product studio — Worldwide<br />{MOTTO}</p>
       <p class="hero__scroll label" aria-hidden="true">Scroll <span>↓</span></p>
     </div>
 

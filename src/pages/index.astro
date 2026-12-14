@@ -11,8 +11,9 @@ import InDetail from '../components/InDetail.astro';
 import SelectedWork from '../components/SelectedWork.astro';
 import CtaFooter from '../components/CtaFooter.astro';
 import Chapters from '../components/Chapters.astro';
+import { BRAND } from '../lib/seo';
 ---
-<Base title="Home" description="ARCVANE is a digital studio for AI automation, web development, SEO and social media marketing — engineered for attention.">
+<Base title="Home" description={`${BRAND} is a digital product studio. We design and build websites, learning platforms and AI tools, then host, support and grow them after launch.`}>
   <Chapters />
   <Preloader />
   <Hero />

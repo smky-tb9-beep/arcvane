@@ -1,13 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
 import ContactForm from '../components/ContactForm.astro';
-import { EMAIL } from '../lib/seo';
+import { BRAND, EMAIL } from '../lib/seo';
 ---
-<Base title="Start a project" description="Tell ARCVANE about your project — AI, web development, SEO or social. We reply within one working day.">
+<Base title="Start a project" description={`Tell ${BRAND} what you want to build, or what you need looked after: a new product, a platform to take over or ongoing support. We reply within one working day.`}>
   <section class="section container contact split">
     <div class="split__title contact__side">
       <h1 class="contact__title">Start a<br />project<span class="star">*</span></h1>
-      <p class="lede">Four quick steps. We reply to every enquiry within one working day.</p>
+      <p class="lede">A new build, a platform to take over or ongoing support. Four quick steps, and we reply within one working day.</p>
       <p class="label">Prefer email? <a class="contact__mail" href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
     </div>
     <ContactForm />

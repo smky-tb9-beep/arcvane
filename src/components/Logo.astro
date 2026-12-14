@@ -7,14 +7,15 @@ interface Props {
 const { variant = 'full', animate = false, class: cls = '' } = Astro.props;
 // Mark: an arch (the arc) with a blade (the vane) slicing across it.
 const MARK_PATH = 'M12 39 V21 A12 12 0 0 1 36 21 V39 M4 32 L44 22';
+import { BRAND } from '../lib/seo';
 ---
-<span class:list={['logo', `logo--${variant}`, { 'logo--animate': animate }, cls]} aria-label="ARCVANE" role="img">
+<span class:list={['logo', `logo--${variant}`, { 'logo--animate': animate }, cls]} aria-label={BRAND} role="img">
   {variant !== 'wordmark' && (
     <svg class="logo__mark" viewBox="0 0 48 48" aria-hidden="true">
       <path d={MARK_PATH} pathLength="1" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
   )}
-  {variant !== 'mark' && <span class="logo__word" aria-hidden="true">ARCVANE</span>}
+  {variant !== 'mark' && <span class="logo__word" aria-hidden="true">{BRAND}</span>}
 </span>
 
 <style>

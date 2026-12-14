@@ -1,6 +1,7 @@
 ---
 import Logo from './Logo.astro';
 import { withBase } from '../lib/url';
+import { BRAND, MOTTO } from '../lib/seo';
 
 const links = [
   { href: '/', label: 'Home' },
@@ -19,7 +20,7 @@ const current = links.find(isActive)?.label ?? 'Menu';
   <!-- One pill holds the whole header: logo, where you are, theme, Start a project and Menu. Opening it stretches the pill into the menu. -->
   <div class="morph" data-morph>
     <div class="morph__bar">
-      <a class="morph__logo" href={withBase('/')} aria-label="ARCVANE home"><Logo variant="mark" /></a>
+      <a class="morph__logo" href={withBase('/')} aria-label={`${BRAND} home`}><Logo variant="mark" /></a>
       <span class="morph__here"><span class="morph__dot" aria-hidden="true"></span>{current}</span>
       <span class="morph__gap"></span>
       <button class="nav__theme morph__theme" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme">
@@ -45,7 +46,7 @@ const current = links.find(isActive)?.label ?? 'Menu';
         </ul>
       </nav>
       <a href={withBase('/contact')} class="morph__cta" data-menu-item>Start a project <span aria-hidden="true">↗</span></a>
-      <p class="morph__foot label" data-menu-item><span>Engineered for attention.</span><span>© {new Date().getFullYear()}</span></p>
+      <p class="morph__foot label" data-menu-item><span>{MOTTO}</span><span>© {new Date().getFullYear()}</span></p>
     </div>
   </div>
 

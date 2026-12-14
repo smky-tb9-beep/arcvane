@@ -4,7 +4,7 @@ test('home has one h1, one canonical, a working og:image, sitemap and robots', a
   await page.goto('/');
   await expect(page.locator('h1')).toHaveCount(1);
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
-  await expect(page).toHaveTitle('ARCVANE — Engineered for attention.');
+  await expect(page).toHaveTitle('ARCVANE — We build it. We run it. We grow it with you.');
 
   const og = await page.locator('meta[property="og:image"]').getAttribute('content');
   expect(og).toMatch(/^https?:\/\/.+\/og\/default\.png$/);

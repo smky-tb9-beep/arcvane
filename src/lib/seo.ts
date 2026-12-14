@@ -1,7 +1,13 @@
 import { joinBase } from './url';
 
+// The studio's name lives here. Renaming the studio = change BRAND (and EMAIL if the domain changes).
+// The giant hero wordmark, logo SVGs and 3D letters are artwork and are swapped separately.
 export const BRAND = 'ARCVANE';
-export const TAGLINE = 'Engineered for attention.';
+/** How we describe ourselves in one phrase (footer, structured data). */
+export const DESCRIPTOR = 'Digital product studio';
+export const TAGLINE = 'We build it. We run it. We grow it with you.';
+/** Short form of the tagline, for tight spots like the menu footer. */
+export const MOTTO = 'Build · Run · Grow';
 export const EMAIL = 'hello@arcvane.com';
 
 export type SiteCtx = { site: string; base: string };
@@ -47,7 +53,7 @@ export function orgJsonLd(ctx: SiteCtx): object {
     url: absolute(ctx, '/'),
     logo: absolute(ctx, '/logo-mark.svg'),
     email: EMAIL,
-    description: 'Digital studio for AI & automation, web development, SEO and social media marketing.',
+    description: 'Digital product studio that designs and builds websites, learning platforms, AI tools and online stores, then hosts, supports and grows them after launch.',
     areaServed: 'Worldwide',
   };
 }

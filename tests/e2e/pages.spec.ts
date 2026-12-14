@@ -5,6 +5,8 @@ const SERVICES = [
   ['web', 'Web Development'],
   ['seo', 'SEO'],
   ['social', 'Social Media Marketing'],
+  ['platforms', 'Learning Platforms & SaaS'],
+  ['care', 'Hosting, Care & Support'],
 ] as const;
 
 for (const [slug, name] of SERVICES) {

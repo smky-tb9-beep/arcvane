@@ -1,26 +1,42 @@
 ---
 import Base from '../layouts/Base.astro';
 import CtaFooter from '../components/CtaFooter.astro';
+import { BRAND } from '../lib/seo';
 
 const principles = [
-  { t: 'Attention is earned', d: 'Every pixel and every second of motion has to give the visitor a reason to stay.' },
-  { t: 'Fast by default', d: 'Beautiful sites that load slowly lose customers. We design for speed from the first sketch.' },
-  { t: 'Honest numbers', d: 'We report what moved and what did not — no vanity metrics, no guaranteed rankings.' },
-  { t: 'Built to last', d: 'Clean code, documented decisions and sites you own outright.' },
+  { t: 'Build it like we have to run it', d: 'Because we do. Clean code, documented decisions, sensible hosting and products you own outright.' },
+  { t: 'Launch is the start', d: 'Hosting, support, updates and new features keep the product improving month after month.' },
+  { t: 'Fast by default', d: 'Beautiful products that load slowly lose customers. We design for speed from the first sketch.' },
+  { t: 'Honest numbers', d: 'We report what moved and what did not. No vanity metrics, no guaranteed rankings.' },
+];
+// Build → run → grow: what a client gets from us, start to finish.
+const lifecycle = [
+  { t: 'Build', d: 'Websites, learning platforms, portals, online stores, apps and AI tools, designed and engineered in-house.' },
+  { t: 'Run', d: 'Hosting, monitoring, security, backups and day-to-day support from the team that built it. Our platforms are live and in use today.' },
+  { t: 'Grow', d: 'New features, SEO, content, social and automation, planned with you and reported on every month.' },
 ];
 const tools = ['Astro', 'three.js', 'WebGPU', 'GSAP', 'TypeScript', 'Figma', 'OpenAI & Claude APIs', 'Google Search Console', 'Meta & TikTok Ads', 'Hostinger', 'GitHub'];
 ---
-<Base title="Studio" description="ARCVANE is a digital studio for AI, web development, SEO and social media — who we are and how we work.">
+<Base title="Studio" description={`${BRAND} is a digital product studio: we build websites, platforms and AI tools, then run and grow them with you. Who we are and how we work.`}>
   <section class="section container studio-head">
     <h1 class="mega-title" aria-label="Studio">STUDIO<span class="star" aria-hidden="true">*</span></h1>
     <p class="studio-lede" data-reveal>
-      ARCVANE is a small, senior digital studio working with businesses locally and around the world.
-      We combine design, engineering and marketing so the website, the search traffic and the social
-      campaigns all pull in the same direction — and we build every 3D scene and animation ourselves.
+      {BRAND} is a small, senior digital product studio working with businesses locally and around the world.
+      We design and build websites, learning platforms, stores and AI tools, and then we stay: hosting,
+      supporting and improving them for as long as our clients need. One team from first sketch to year three,
+      with every 3D scene and animation built ourselves.
     </p>
   </section>
 
   <section class="section container split">
+    <h2 class="split__title h2">Build. Run. Grow.</h2>
+    <ol class="principles">
+      {lifecycle.map((p, i) => (
+        <li class="principle"><span class="num">{String(i + 1).padStart(2, '0')}</span><h3 class="h3">{p.t}</h3><p>{p.d}</p></li>
+      ))}
+    </ol>
+  </section>
+  <section class="section container split" style="padding-top:0">
     <h2 class="split__title h2">Principles</h2>
     <ol class="principles">
       {principles.map((p, i) => (

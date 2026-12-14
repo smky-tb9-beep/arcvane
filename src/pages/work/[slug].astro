@@ -5,7 +5,7 @@ import CtaFooter from '../../components/CtaFooter.astro';
 import { getAllWork, type Work } from '../../lib/work';
 import { services } from '../../data/services';
 import { withBase } from '../../lib/url';
-import { workJsonLd } from '../../lib/seo';
+import { BRAND, workJsonLd } from '../../lib/seo';
 
 export async function getStaticPaths() {
   const all = await getAllWork();
@@ -33,7 +33,7 @@ const ld = workJsonLd(ctx, { title: d.title, client: d.client, year: d.year, slu
         </dl>
         {d.url && <a class="cs__live" href={d.url} target="_blank" rel="noopener" data-magnetic>Visit live site ↗</a>}
       </div>
-      {d.placeholder && <p class="cs__notice label">This is an ARCVANE studio concept, not a client project.</p>}
+      {d.placeholder && <p class="cs__notice label">This is a {BRAND} studio concept, not a client project.</p>}
     </header>
 
     <figure class="container cs__cover" data-reveal="fade">

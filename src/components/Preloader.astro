@@ -5,6 +5,7 @@
 // Reduced motion (and automated browsers) skip the gate and lift the overlay as before.
 // The logic is an inline script so it also runs after client-side navigation back to Home;
 // on any visit after the first it removes the overlay immediately.
+import { BRAND } from '../lib/seo';
 ---
 <div class="preloader" data-lenis-prevent>
   <div class="preloader__sheen" aria-hidden="true"></div>
@@ -15,7 +16,7 @@
     <svg class="preloader__ring" viewBox="0 0 200 200" aria-hidden="true">
       <defs><path id="pl-ring-path" d="M100,100 m-82,0 a82,82 0 1,1 164,0 a82,82 0 1,1 -164,0" /></defs>
       <circle class="preloader__ring-line" cx="100" cy="100" r="66" />
-      <text><textPath href="#pl-ring-path" textLength="510" lengthAdjust="spacing"><tspan data-verb>CLICK</tspan> TO ENTER ✦ ARCVANE STUDIO ✦ </textPath></text>
+      <text><textPath href="#pl-ring-path" textLength="510" lengthAdjust="spacing"><tspan data-verb>CLICK</tspan> TO ENTER ✦ {BRAND} STUDIO ✦ </textPath></text>
     </svg>
   </button>
   <span class="preloader__count" aria-hidden="true">000</span>

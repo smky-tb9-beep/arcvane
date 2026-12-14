@@ -1,7 +1,7 @@
 import { z } from 'astro/zod';
 
 export const SERVICE_SLUGS = [
-  'ai', 'web', 'seo', 'social', 'video', 'uiux', 'branding', 'graphic', 'ecommerce', 'apps', 'content', 'consulting',
+  'web', 'platforms', 'ai', 'care', 'ecommerce', 'apps', 'uiux', 'seo', 'social', 'content', 'branding', 'graphic', 'video', 'consulting',
 ] as const;
 export type ServiceSlug = (typeof SERVICE_SLUGS)[number];
 
