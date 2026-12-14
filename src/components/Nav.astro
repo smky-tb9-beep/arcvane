@@ -53,6 +53,30 @@ const current = links.find(isActive)?.label ?? 'Menu';
   <div class="nav__scrim" data-menu-scrim aria-hidden="true"></div>
 </header>
 
+<script is:inline>
+  // Safety net: if the animated menu script hasn't started (old browser, blocked or failed script),
+  // the Menu button still opens and closes a plain menu. Registered once, outside page swaps.
+  if (!window.__avMenuFallback) {
+    window.__avMenuFallback = true;
+    document.addEventListener('click', function (e) {
+      var t = e.target instanceof Element ? e.target : null;
+      var btn = t && t.closest('[data-menu-toggle]');
+      var scrim = t && t.closest('[data-menu-scrim]');
+      var toggle = document.querySelector('[data-menu-toggle]');
+      var panel = document.querySelector('[data-menu]');
+      if (!toggle || !panel || toggle.dataset.ready) return;
+      if (!btn && !scrim) return;
+      var open = btn ? panel.hidden : false;
+      panel.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      document.documentElement.classList.toggle('menu-open', open);
+      var morph = document.querySelector('[data-morph]');
+      if (morph) morph.style.width = open ? 'min(520px, calc(100vw - 32px))' : '';
+    });
+  }
+</script>
+
 <style>
   .nav { position: fixed; inset: 0 0 auto 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 20px var(--gutter); pointer-events: none; }
   .nav > * { pointer-events: auto; }

@@ -77,6 +77,7 @@ export function initMenu(lenis: Lenis | null): () => void {
   const onResize = () => { if (open) { morph.style.width = openWidth() + 'px'; morph.style.height = 'auto'; } };
 
   toggle.addEventListener('click', onToggle);
+  toggle.dataset.ready = '1'; // the animated menu is in charge; the plain fallback in Nav.astro stands down
   morph.addEventListener('scroll', onScroll);
   scrim?.addEventListener('click', onScrim);
   document.addEventListener('keydown', onKey);
@@ -89,6 +90,7 @@ export function initMenu(lenis: Lenis | null): () => void {
     document.removeEventListener('keydown', onKey);
     removeEventListener('resize', onResize);
     document.documentElement.classList.remove('menu-open');
+    delete toggle.dataset.ready;
     lenis?.start();
   };
 }
