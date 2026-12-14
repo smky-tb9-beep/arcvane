@@ -1,23 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
 import ContactForm from '../components/ContactForm.astro';
-import { BRAND, EMAIL } from '../lib/seo';
+import ContactVortex from '../components/ContactVortex.astro';
+import { BRAND } from '../lib/seo';
 ---
 <Base title="Start a project" description={`Tell ${BRAND} what you want to build, or what you need looked after: a new product, a platform to take over or ongoing support. We reply within one working day.`}>
-  <section class="section container contact split">
-    <div class="split__title contact__side">
-      <h1 class="contact__title">Start a<br />project<span class="star">*</span></h1>
-      <p class="lede">A new build, a platform to take over or ongoing support. Four quick steps, and we reply within one working day.</p>
-      <p class="label">Prefer email? <a class="contact__mail" href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
-    </div>
+  <ContactVortex />
+  <section id="enquiry" class="section container contact" aria-label="Enquiry form">
     <ContactForm />
   </section>
 </Base>
 
 <style>
-  .contact { padding-top: 160px; min-height: 100svh; }
-  .contact__side { display: flex; flex-direction: column; gap: 24px; }
-  .contact__title { font-size: clamp(2.6rem, 5.6vw, 6rem); font-weight: 800; line-height: 0.9; letter-spacing: -0.045em; text-transform: uppercase; }
-  .contact__title .star { color: var(--c-accent-ink); }
-  .contact__mail { color: var(--c-accent-ink); text-transform: none; }
+  .contact { max-width: 980px; margin-inline: auto; padding-top: clamp(24px, 4vw, 56px); scroll-margin-top: 90px; }
 </style>

@@ -42,6 +42,6 @@ test('clicking Home from another first page shows no preloader', async ({ page, 
 test('a failed step moves focus to the first invalid control', async ({ page }) => {
   await page.goto('/contact');
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByRole('checkbox', { name: 'AI & Automation' })).toBeFocused();
+  await expect(page.getByRole('checkbox', { name: 'Web Development' })).toBeFocused();
   await expect(page.locator('#err-services')).toHaveAttribute('role', 'alert');
 });

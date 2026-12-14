@@ -1,0 +1,84 @@
+---
+// The Start a project page opener: Vortex Dust Fall (scripts/gl/vortexDust.ts) full width and centred,
+// its lime ring high on the stage and the dust falling down into the "Start a project" heading below.
+// No card: the canvas is transparent over the page itself, and its colours follow the theme
+// (pale dust on dark, ink dust on light). Hovering tilts it toward the cursor and speeds the swirl.
+// Reduced motion: one still frame. No WebGL: the heading simply stands on its own.
+import { EMAIL } from '../lib/seo';
+---
+<section class="vhero" data-section="contact-hero" aria-labelledby="contact-title">
+  <div class="vhero__gl" data-vortex aria-hidden="true"></div>
+  <div class="vhero__text container">
+    <h1 id="contact-title" class="vhero__title">Start a project<span class="star">*</span></h1>
+    <p class="lede vhero__lede">A new build, a platform to take over or ongoing support. Four quick steps, and we reply within one working day.</p>
+    <p class="label vhero__mail">Prefer email? <a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
+    <a class="vhero__go label" href="#enquiry">Begin <span aria-hidden="true">↓</span></a>
+  </div>
+</section>
+
+<script>
+  import { onPage } from '../scripts/motion/transitions';
+  import { getPrefs } from '../scripts/motion/prefs';
+  import { mountVortex, VORTEX_DEFAULTS } from '../scripts/gl/vortexDust';
+
+  // rgb 0..1 per theme. Light: ink dust and a deep-lime ring, which darken the paper (the canvas is
+  // premultiplied, so dark colours with alpha read as dark marks). Dark: pale dust, bright lime ring.
+  const THEMES = {
+    dark: { dust: [0.93, 1, 0.86], dustAlpha: 0.9, ring: [0.612, 1, 0.2], ringAlpha: 1 },
+    light: { dust: [0.07, 0.07, 0.07], dustAlpha: 0.75, ring: [0.24, 0.45, 0], ringAlpha: 1 },
+  } as const;
+
+  onPage(() => {
+    const host = document.querySelector<HTMLElement>('[data-vortex]');
+    if (!host) return;
+    const small = matchMedia('(max-width: 760px)').matches;
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    const opts = VORTEX_DEFAULTS();
+    opts.radius = small ? 62 : 150;
+    opts.distance = small ? 1500 : 1350;
+    opts.tilt = 11;
+    opts.height = small ? 320 : 175;
+    opts.frameShift = small ? 0.3 : 0.27;
+    opts.density = small ? 50 : coarse ? 80 : 130;
+    const paint = () => {
+      const t = THEMES[document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'];
+      opts.dust = [...t.dust]; opts.dustAlpha = t.dustAlpha; opts.ring = [...t.ring]; opts.ringAlpha = t.ringAlpha;
+    };
+    paint();
+    let off: () => void;
+    try {
+      off = mountVortex(host, () => opts, getPrefs().reducedMotion);
+    } catch (err) {
+      console.warn('[vortex] disabled:', err);
+      host.remove();
+      return;
+    }
+    host.classList.add('is-on');
+    const mo = new MutationObserver(paint);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => { mo.disconnect(); off(); };
+  });
+</script>
+
+<style>
+  .vhero { position: relative; min-height: 100svh; display: grid; align-items: end; overflow: hidden; }
+  .vhero__gl { position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity 1.2s ease; }
+  .vhero__gl.is-on { opacity: 1; }
+  /* The dust fades out just above the heading, so it seems to pour into it without crossing the words. */
+  .vhero__gl::after { content: ''; position: absolute; inset: auto 0 0 0; height: 34%; background: linear-gradient(to top, var(--c-bg) 30%, transparent); pointer-events: none; }
+  .vhero__text { position: relative; z-index: 1; display: grid; justify-items: center; gap: 18px; padding-bottom: clamp(40px, 7vh, 80px); text-align: center; pointer-events: none; }
+  .vhero__text a { pointer-events: auto; }
+  .vhero__title { margin: 0; font-size: clamp(3rem, 9vw, 9.5rem); font-weight: 800; line-height: 0.9; letter-spacing: -0.05em; text-transform: uppercase; color: var(--c-ink); }
+  .vhero__title .star { color: var(--c-accent-ink); }
+  .vhero__lede { max-width: 46ch; margin: 0; text-wrap: balance; }
+  .vhero__mail { margin: 0; }
+  .vhero__mail a { color: var(--c-accent-ink); text-transform: none; }
+  .vhero__go { display: inline-flex; gap: 8px; align-items: center; margin-top: 6px; padding: 12px 24px; border-radius: 999px; background: var(--c-ink); color: var(--c-bg); text-decoration: none; }
+  .vhero__go span { display: inline-block; animation: vhero-bob 1.8s ease-in-out infinite; }
+  @keyframes vhero-bob { 50% { transform: translateY(3px); } }
+  @media (prefers-reduced-motion: reduce) { .vhero__go span { animation: none; } }
+  @media (max-width: 760px) {
+    .vhero { min-height: 92svh; }
+    .vhero__title { font-size: clamp(2.6rem, 13vw, 4rem); }
+  }
+</style>
