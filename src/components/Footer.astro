@@ -1,11 +1,11 @@
 ---
 import { withBase } from '../lib/url';
-import { BRAND, DESCRIPTOR, EMAIL } from '../lib/seo';
+import { BRAND, MOTTO, EMAIL } from '../lib/seo';
 const year = new Date().getFullYear();
 ---
 <footer class="footer container">
   <div class="footer__row">
-    <p class="label">© {year} {BRAND} — {DESCRIPTOR}</p>
+    <p class="label">© {year} {BRAND} — {MOTTO}</p>
     <nav class="footer__links" aria-label="Footer">
       <a href={withBase('/work')}>Work</a>
       <a href={withBase('/studio')}>Studio</a>

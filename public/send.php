@@ -1,5 +1,5 @@
 <?php
-// ARCVANE enquiry mailer for Hostinger (or any PHP host).
+// Arcstead Studio enquiry mailer for Hostinger (or any PHP host).
 // Build the site with PUBLIC_FORM_ENDPOINT=/send.php and set CONTACT_TO below.
 declare(strict_types=1);
 
@@ -48,7 +48,7 @@ $body = "New project enquiry\n\n"
     . "Services: $services\nTimeline: $timeline\n\n$description\n";
 
 $headers = [
-    'From: ARCVANE website <' . CONTACT_FROM . '>',
+    'From: Arcstead Studio website <' . CONTACT_FROM . '>',
     'Reply-To: ' . $email,
     'Content-Type: text/plain; charset=utf-8',
 ];

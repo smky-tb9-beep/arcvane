@@ -18,7 +18,7 @@ test('hero: the wordmark is rebuilt in 3D pixels on a GPU-capable browser', asyn
   await expect(canvas).toHaveAttribute('aria-hidden', 'true');
   await expect(page.locator('.hero')).toHaveClass(/has-3d/);
   // The HTML wordmark stays as the accessible heading.
-  await expect(page.getByRole('heading', { level: 1, name: 'ARCVANE' })).toHaveCount(1);
+  await expect(page.getByRole('heading', { level: 1, name: 'Arcstead Studio' })).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Selected work' }).first()).toBeVisible();
   expect(errs).toEqual([]);
 });
@@ -40,7 +40,7 @@ test('reduced motion: plain wordmark, one screen tall, no 3D', async ({ browser 
   const page = await ctx.newPage();
   await page.goto('http://localhost:4321/');
   await page.waitForLoadState('networkidle');
-  await expect(page.getByRole('heading', { level: 1, name: 'ARCVANE' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Arcstead Studio' })).toBeVisible();
   await expect(page.locator('.hero')).not.toHaveClass(/is-split|has-3d/);
   await expect(page.locator('.hero canvas')).toHaveCount(0);
   await ctx.close();
@@ -56,7 +56,7 @@ test('without WebGL or WebGPU the page is complete and error-free', async ({ isM
   page.on('pageerror', (e) => errs.push(e.message));
   await page.goto('http://localhost:4321/');
   await page.waitForLoadState('networkidle');
-  await expect(page.getByRole('heading', { level: 1, name: 'ARCVANE' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Arcstead Studio' })).toBeVisible();
   await expect(page.locator('.hero canvas')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible();
   expect(errs).toEqual([]);

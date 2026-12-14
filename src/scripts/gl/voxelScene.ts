@@ -5,9 +5,10 @@ import {
 import { createRenderer } from './renderer';
 import { themeColor } from './themeColor';
 import type { Tier } from './quality';
+import { WORDMARK_PARTS } from '../../lib/seo';
 
 /**
- * Hero wordmark as 3D pixels: ARC*VANE sampled into a grid and built from instanced cubes.
+ * Hero wordmark as 3D pixels: ARC*STEAD (WORDMARK_PARTS) sampled into a grid and built from instanced cubes.
  *  - Intro: the pixels fly in from deep space and assemble left to right.
  *  - Idle: a slow wave runs through the cubes' depth; the word tilts towards the pointer.
  *  - Scroll: the halves slide apart (by the same pixel offset the page uses for the dark opening) and
@@ -45,8 +46,9 @@ function sampleWord(cols: number): Cells {
   const font = (w: number) => `${w} ${fs}px "Inter Variable", Inter, system-ui, sans-serif`;
   const track = -0.04 * fs;
   ctx.font = font(800);
-  const wArc = ctx.measureText('ARC').width + track * 3;
-  const wVane = ctx.measureText('VANE').width + track * 4;
+  const [A, B] = WORDMARK_PARTS;
+  const wArc = ctx.measureText(A).width + track * A.length;
+  const wVane = ctx.measureText(B).width + track * B.length;
   ctx.font = font(700);
   const wStar = ctx.measureText('*').width + track;
   const W = Math.ceil(wArc + wStar + wVane), H = Math.ceil(fs * 0.8);
@@ -56,9 +58,9 @@ function sampleWord(cols: number): Cells {
   ctx2.textBaseline = 'alphabetic';
   (ctx2 as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${track}px`;
   const base = fs * 0.765; // where the CSS puts the baseline in a 0.8em line box (Inter: ascent 0.97, descent 0.24)
-  ctx2.font = font(800); ctx2.fillText('ARC', 0, base);
+  ctx2.font = font(800); ctx2.fillText(A, 0, base);
   ctx2.font = font(700); ctx2.fillText('*', wArc, base - fs * 0.02);
-  ctx2.font = font(800); ctx2.fillText('VANE', wArc + wStar, base);
+  ctx2.font = font(800); ctx2.fillText(B, wArc + wStar, base);
   const data = ctx2.getImageData(0, 0, W, H).data;
   const cell = W / cols;
   const rows = Math.round(H / cell);

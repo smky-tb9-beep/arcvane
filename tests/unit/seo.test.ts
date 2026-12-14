@@ -6,11 +6,11 @@ const sub = { site: 'https://user.github.io', base: '/arcvane-website/' };
 
 describe('buildMeta', () => {
   it('uses the brand line as the home title', () => {
-    expect(buildMeta({ title: 'Home', description: 'd', path: '/' }, ctx).title).toBe('ARCVANE — We build it. We run it. We grow it with you.');
+    expect(buildMeta({ title: 'Home', description: 'd', path: '/' }, ctx).title).toBe('Arcstead Studio — We build it. We run it. We grow it with you.');
   });
 
   it('suffixes inner page titles with the brand', () => {
-    expect(buildMeta({ title: 'Work', description: 'd', path: '/work' }, ctx).title).toBe('Work — ARCVANE');
+    expect(buildMeta({ title: 'Work', description: 'd', path: '/work' }, ctx).title).toBe('Work — Arcstead Studio');
   });
 
   it('builds an absolute canonical including the base path', () => {
@@ -29,10 +29,10 @@ describe('buildMeta', () => {
 });
 
 describe('orgJsonLd', () => {
-  it('describes ARCVANE as an organization and professional service', () => {
+  it('describes Arcstead Studio as an organization and professional service', () => {
     const j = orgJsonLd(ctx) as Record<string, unknown>;
     expect(j['@type']).toEqual(['Organization', 'ProfessionalService']);
-    expect(j.name).toBe('ARCVANE');
+    expect(j.name).toBe('Arcstead Studio');
     expect(j.url).toBe('https://arcvane.com/');
   });
 });

@@ -1,4 +1,4 @@
-# ARCVANE — studio website
+# Arcstead Studio — website
 
 Static Astro site with three.js/WebGPU scenes and GSAP motion.
 

@@ -139,7 +139,7 @@ const DEMOS: Record<string, Demo> = {
       }
       fillRR(g, x, row(pos), w, 76, 14, '#121a0a');
       strokeRR(g, x, row(pos), w, 76, 14, LIME, 3);
-      text(g, 'arcvane.studio', x + 22, row(pos) + 34, `700 24px ${SANS}`, WHITE);
+      text(g, 'arcsteadstudio.com', x + 22, row(pos) + 34, `700 24px ${SANS}`, WHITE);
       text(g, 'Fast, local and found first', x + 22, row(pos) + 60, `400 19px ${SANS}`, MIST);
       text(g, `#${Math.round(pos) + 1}`, x + w - 22, row(pos) + 50, `800 36px ${SANS}`, LIME, 'right');
     },
@@ -474,7 +474,7 @@ export function drawScreen(g: G, cw: number, ch: number, t: number) {
   g.fillStyle = '#131313'; g.fillRect(0, 0, W, 64);
   [0, 1, 2].forEach((i) => dot(g, 40 + i * 28, 32, 8, '#3a3a3a'));
   fillRR(g, 150, 14, 520, 36, 18, '#0b0b0b');
-  text(g, `arcvane.studio/services/${svc.slug}`, 174, 39, `400 20px ${MONO}`, MIST);
+  text(g, `arcsteadstudio.com/services/${svc.slug}`, 174, 39, `400 20px ${MONO}`, MIST);
   fillRR(g, W - 152, 16, 112, 32, 16, '#1d2a10');
   dot(g, W - 130, 32, 6, Math.sin(t * 4) > -0.3 ? LIME : '#4a7a18');
   text(g, 'LIVE', W - 114, 39, `600 18px ${MONO}`, LIME);

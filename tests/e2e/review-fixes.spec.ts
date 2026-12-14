@@ -24,7 +24,7 @@ test('with JavaScript disabled the home page content is visible', async ({ brows
   const page = await ctx.newPage();
   await page.goto('http://localhost:4321/');
   await expect(page.locator('.preloader')).toBeHidden();
-  await expect(page.getByRole('heading', { level: 1, name: 'ARCVANE' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Arcstead Studio' })).toBeVisible();
   await ctx.close();
 });
 

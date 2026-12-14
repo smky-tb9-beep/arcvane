@@ -5,9 +5,9 @@ interface Props {
   class?: string;
 }
 const { variant = 'full', animate = false, class: cls = '' } = Astro.props;
-// Mark: an arch (the arc) with a blade (the vane) slicing across it.
+// Mark: an arch (the arc) with a beam across it: a structure built to stand.
 const MARK_PATH = 'M12 39 V21 A12 12 0 0 1 36 21 V39 M4 32 L44 22';
-import { BRAND } from '../lib/seo';
+import { BRAND, WORDMARK } from '../lib/seo';
 ---
 <span class:list={['logo', `logo--${variant}`, { 'logo--animate': animate }, cls]} aria-label={BRAND} role="img">
   {variant !== 'wordmark' && (
@@ -15,7 +15,7 @@ import { BRAND } from '../lib/seo';
       <path d={MARK_PATH} pathLength="1" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
   )}
-  {variant !== 'mark' && <span class="logo__word" aria-hidden="true">{BRAND}</span>}
+  {variant !== 'mark' && <span class="logo__word" aria-hidden="true">{WORDMARK}</span>}
 </span>
 
 <style>

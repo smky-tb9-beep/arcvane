@@ -15,7 +15,7 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 
  *  - 3D (WebGPU / WebGL2, motion allowed): the wordmark is rebuilt from 3D pixels (voxelScene.ts) that
  *    assemble on load and tilt with the pointer. The HTML <h1> stays for screen readers and search but
  *    is hidden visually.
- *  - Scroll (all tiers but reduced motion): the hero pins briefly; ARC and VANE slide apart, the About
+ *  - Scroll (all tiers but reduced motion): the hero pins briefly; ARC and STEAD slide apart, the About
  *    section's dark tone opens between them, the pixels flake away and the lime asterisk bursts, then
  *    the page moves straight on to "Engineered for / attention.".
  *  - Static tier: the same split, on the HTML letters, with the asterisk fading.

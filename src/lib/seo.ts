@@ -1,8 +1,14 @@
 import { joinBase } from './url';
 
-// The studio's name lives here. Renaming the studio = change BRAND (and EMAIL if the domain changes).
-// The giant hero wordmark, logo SVGs and 3D letters are artwork and are swapped separately.
-export const BRAND = 'ARCVANE';
+// The studio's name lives here. Renaming the studio = change BRAND and WORDMARK (and EMAIL if the
+// domain changes). The giant hero word (Hero.astro + voxelScene.ts) and the logo SVGs follow
+// WORDMARK_PARTS / WORDMARK; re-run `node scripts/brand-assets.mjs` for the image assets.
+/** The studio's name as written in sentences, titles and structured data. */
+export const BRAND = 'Arcstead Studio';
+/** The name as set in the logo and other all-caps spots. */
+export const WORDMARK = 'ARCSTEAD';
+/** The giant hero word, split around the lime asterisk: ARC*STEAD. */
+export const WORDMARK_PARTS = ['ARC', 'STEAD'] as const;
 /** How we describe ourselves in one phrase (footer, structured data). */
 export const DESCRIPTOR = 'Digital product studio';
 export const TAGLINE = 'We build it. We run it. We grow it with you.';

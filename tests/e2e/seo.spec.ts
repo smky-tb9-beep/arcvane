@@ -4,7 +4,7 @@ test('home has one h1, one canonical, a working og:image, sitemap and robots', a
   await page.goto('/');
   await expect(page.locator('h1')).toHaveCount(1);
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
-  await expect(page).toHaveTitle('ARCVANE — We build it. We run it. We grow it with you.');
+  await expect(page).toHaveTitle('Arcstead Studio — We build it. We run it. We grow it with you.');
 
   const og = await page.locator('meta[property="og:image"]').getAttribute('content');
   expect(og).toMatch(/^https?:\/\/.+\/og\/default\.png$/);
@@ -13,7 +13,7 @@ test('home has one h1, one canonical, a working og:image, sitemap and robots', a
   expect(local.status()).toBe(200);
 
   const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
-  expect(JSON.parse(ld!).name).toBe('ARCVANE');
+  expect(JSON.parse(ld!).name).toBe('Arcstead Studio');
 
   expect((await request.get('/sitemap-index.xml')).status()).toBe(200);
   const robots = await request.get('/robots.txt');

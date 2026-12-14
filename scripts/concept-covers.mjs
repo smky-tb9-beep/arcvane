@@ -27,7 +27,7 @@ h1{font-size:${variant === 0 ? 190 : 120}px;line-height:.86;letter-spacing:-.05e
 <div class="card">${variant === 2
     ? [80, 55, 92, 40, 70].map((w) => `<div class="bar" style="width:${w}%"></div>`).join('')
     : c.lines.map((l, i) => `<div class="row"><span><i class="dot"></i>${l}</span><span>0${i + 1}</span></div>`).join('')}</div>
-<p class="tag">ARCVANE STUDIO CONCEPT — NOT A CLIENT PROJECT</p>
+<p class="tag">ARCSTEAD STUDIO CONCEPT — NOT A CLIENT PROJECT</p>
 </body></html>`;
 
 const browser = await chromium.launch({ channel: 'chrome' });

@@ -1,9 +1,10 @@
 ---
 import { withBase } from '../lib/url';
 import ServiceTicker from './ServiceTicker.astro';
-import { BRAND, MOTTO } from '../lib/seo';
+import { BRAND, MOTTO, WORDMARK_PARTS } from '../lib/seo';
+const [partA, partB] = WORDMARK_PARTS;
 
-// Hero: the giant ARC*VANE, rebuilt in 3D pixels on capable devices (see scripts/gl/voxelScene.ts).
+// Hero: the giant ARC*STEAD (WORDMARK_PARTS), rebuilt in 3D pixels on capable devices (see scripts/gl/voxelScene.ts).
 // Scrolling splits the word, the dark tone of the About section opens between the halves, the pixels
 // flake away and the lime asterisk bursts, then the page moves straight on into "Engineered for / attention.".
 // Without a GPU (or with reduced motion) it is the same wordmark in HTML, so nothing is lost.
@@ -13,7 +14,7 @@ import { BRAND, MOTTO } from '../lib/seo';
     <div class="hero__ticker"><ServiceTicker /></div>
 
     <h1 class="hero__word mega" aria-label={BRAND}>
-      <span class="hero__part" aria-hidden="true" data-text="ARC">ARC</span><span class="star" aria-hidden="true">*</span><span class="hero__part" aria-hidden="true" data-text="VANE">VANE</span>
+      <span class="hero__part" aria-hidden="true" data-text={partA}>{partA}</span><span class="star" aria-hidden="true">*</span><span class="hero__part" aria-hidden="true" data-text={partB}>{partB}</span>
     </h1>
 
     <div class="hero__lead">
@@ -50,7 +51,7 @@ import { BRAND, MOTTO } from '../lib/seo';
   .hero__stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
   .hero__ticker { position: absolute; z-index: 3; top: clamp(92px, 15vh, 170px); left: 0; right: 0; }
 
-  .hero__word { position: absolute; z-index: 2; top: 42%; left: 0; right: 0; translate: 0 -50%; text-align: center; font-size: 18.4vw; line-height: 0.8; }
+  .hero__word { position: absolute; z-index: 2; top: 42%; left: 0; right: 0; translate: 0 -50%; text-align: center; font-size: 16.6vw; line-height: 0.8; }
   .hero__word .star { color: var(--c-ink); }
   .hero__part { position: relative; display: inline-block; } /* each half moves on its own */
 
