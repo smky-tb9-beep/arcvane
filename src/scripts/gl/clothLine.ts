@@ -201,22 +201,28 @@ export function createClothLine(opts: ClothLineOptions): ClothLine | null {
 
   // Tall screens (phones): keep the sideways view of a 1.2 : 1 frame so the prints are never cropped, and
   // hang the line lower, under the text. Phones and tablets also draw at a lighter resolution.
-  let cw = 1, ch = 1, dpr = 1, fov = FOV, lift = 0, shift = 0, proj = perspective(FOV, 1, 0.1, 100);
+  let cw = 1, ch = 1, dpr = 1, fov = FOV, lift = 0, shift = 0, yaw = YAW, dir = DIR.slice(), proj = perspective(FOV, 1, 0.1, 100);
   const resize = () => {
     dpr = Math.min(devicePixelRatio || 1, matchMedia('(hover: none), (pointer: coarse)').matches ? 1.5 : 2);
     cw = canvas.clientWidth || 1; ch = canvas.clientHeight || 1;
     for (const c of [canvas, overlay]) { c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr); }
     const a = cw / ch;
     fov = a < 1.2 ? 2 * Math.atan((Math.tan(FOV / 2) * 1.2) / a) : FOV;
-    lift = a < 1.2 ? -Math.min(1.1, (1.2 - a) * 1.4) : 0;
-    shift = a < 1.2 ? Math.min(0.75, (1.2 - a) * 1.0) : 0; // and a little to the right, so the first print is whole
+    // Portrait: the line recedes up and away behind the text instead of running off to the right, and the prints
+    // turn to face you more, so the one in front fills the width of the phone.
+    const k = Math.min(1, Math.max(0, (1.2 - a) / 0.6));
+    lift = -0.35 * k;
+    shift = (-0.12 - ORIGIN[0]) * k;
+    yaw = YAW + (-0.38 - YAW) * k;
+    const D2 = [0.16, 0.44, -1.0];
+    dir = DIR.map((d, j) => d + (D2[j] - d) * k);
     proj = perspective(fov, a, 0.1, 100);
   };
   resize();
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
 
-  const posAt = (s: number) => [ORIGIN[0] + shift + s * DIR[0], ORIGIN[1] + lift + s * DIR[1], ORIGIN[2] + s * DIR[2]];
+  const posAt = (s: number) => [ORIGIN[0] + shift + s * dir[0], ORIGIN[1] + lift + s * dir[1], ORIGIN[2] + s * dir[2]];
   const fade = (s: number) => (s < -1.3 ? Math.max(0, 1 + (s + 1.3) / 0.8) : s > 6.5 ? Math.max(0, 1 - (s - 6.5) / 1.5) : 1);
 
   let raf = 0, last = 0, t0 = performance.now(), lastOffset = 0, vel = 0, destroyed = false;
@@ -251,7 +257,7 @@ export function createClothLine(opts: ClothLineOptions): ClothLine | null {
       p.bend += p.bv * dt;
       p.hov += ((state.hovered === i ? 1 : 0) - p.hov) * Math.min(1, dt * 6);
       p.alpha = fade(p.s);
-      p.m = model(posAt(p.s), YAW + Math.sin(t * 0.7 + p.ph) * 0.02 + p.hov * 0.12, p.swing + Math.sin(t * 1.1 + p.ph) * 0.025 - p.hov * 0.1);
+      p.m = model(posAt(p.s), yaw + Math.sin(t * 0.7 + p.ph) * 0.02 + p.hov * 0.12, p.swing + Math.sin(t * 1.1 + p.ph) * 0.025 - p.hov * 0.1);
     });
 
     // Far to near, so the near prints and their shadows sit on top.

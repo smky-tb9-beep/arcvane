@@ -45,7 +45,7 @@ const chapters = [
 
 <style>
   /* The generic progress line is replaced by the chapter rail on the home page. */
-  :global(html:has(.chapters.is-ready) .progress) { display: none; }
+  @media (min-width: 761px) { :global(html:has(.chapters.is-ready) .progress) { display: none; } }
 
   .chapters {
     position: fixed; z-index: 90; right: clamp(10px, 1.2vw, 22px); top: 50%; translate: 0 -50%;
@@ -104,12 +104,12 @@ const chapters = [
   @keyframes nextup-bob { 50% { transform: translateY(3px); } }
 
   @media (max-width: 760px) {
-    .chapters { right: 6px; }
-    .chapters__num, .chapters__label { display: none; }
-    .chapters__list { gap: 14px; }
-    .chapters__star { right: -4px; font-size: 16px; }
-    .nextup { top: calc(100% + 22px); right: -2px; }
-    .nextup__btn { width: 28px; height: 28px; font-size: 0.85rem; }
+    /* Phones: the rail sat over the content at the screen edge. It gives way to the thin progress line,
+       and "next up" becomes a small round button in the bottom-right corner. */
+    .chapters { right: 14px; top: auto; bottom: calc(18px + env(safe-area-inset-bottom)); translate: none; }
+    .chapters__list, .chapters__star { display: none; }
+    .nextup { position: static; }
+    .nextup__btn { width: 40px; height: 40px; font-size: 1rem; }
     /* Phones: the rail is a quiet progress marker; its tiny ticks were easy to hit by accident while
        scrolling at the screen edge (and jumped the page), so only the arrow takes taps. */
     .chapters__list { pointer-events: none; }

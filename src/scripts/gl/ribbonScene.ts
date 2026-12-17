@@ -159,7 +159,10 @@ export async function createRibbonScene(canvas: HTMLCanvasElement, tier: Exclude
       const aspect = w / h;
       camera.aspect = aspect;
       // Below 16:9 keep the horizontal view fixed so the ribbon is never squashed.
-      camera.fov = aspect < 16 / 9 ? MathUtils.radToDeg(2 * Math.atan(0.561 / aspect)) : 35;
+      // Portrait (phones): keeping the whole width made the ribbon a thin strip; crop its sides instead so the
+      // cards come through big and sweep past the screen edges.
+      const keep = aspect < 0.9 ? 0.561 * Math.max(0.6, aspect / 0.9 * 0.85) : 0.561;
+      camera.fov = aspect < 16 / 9 ? MathUtils.radToDeg(2 * Math.atan(keep / aspect)) : 35;
       camera.updateProjectionMatrix();
       vh = 2 * -GRID_Z * Math.tan(MathUtils.degToRad(camera.fov / 2));
       vw = vh * aspect;
