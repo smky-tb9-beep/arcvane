@@ -439,8 +439,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
   .is-show:not(.has-anchors) .callout:nth-child(2) { left: 44%; top: 46%; }
   .is-show:not(.has-anchors) .callout:nth-child(3) { left: 44%; top: 66%; }
   .has-anchors .callout { left: 0; top: 0; }
-  /* Phones: the project text across the top, the device centred below it, no side callouts. */
-  @media (max-width: 760px) {
+  /* Phones and portrait tablets: the project text across the top, the device centred below it (the 3D scene
+     switches to the same portrait framing below a 0.9 aspect), no side callouts. */
+  @media (max-width: 760px), (max-aspect-ratio: 9/10) {
     .is-show::before { left: 50%; top: 64%; width: 120vw; height: 120vw; }
     .devices__count { top: 84px; }
     .info { top: 112px; translate: none; left: var(--gutter); right: var(--gutter); width: auto; }

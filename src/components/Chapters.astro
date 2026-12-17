@@ -103,6 +103,13 @@ const chapters = [
   .nextup:hover .nextup__btn { animation-duration: 0.9s; }
   @keyframes nextup-bob { 50% { transform: translateY(3px); } }
 
+  /* Tablets: the active label and the next-up note covered the dial and the 3D scenes; the rail keeps just
+     its numbers and ticks (labels still open on hover / focus). */
+  @media (max-width: 1180px) {
+    .chapters__item.is-active .chapters__label { max-width: 0; opacity: 0; }
+    .chapters:hover .chapters__label, .chapters__link:focus-visible .chapters__label { max-width: 12em; opacity: 1; }
+    .nextup.is-peek .nextup__text { max-width: 0; opacity: 0; padding: 0; }
+  }
   @media (max-width: 760px) {
     /* Phones: the rail sat over the content at the screen edge. It gives way to the thin progress line,
        and "next up" becomes a small round button in the bottom-right corner. */
