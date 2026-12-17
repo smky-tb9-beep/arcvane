@@ -31,9 +31,11 @@ export function initServiceDial(root: ParentNode = document): () => void {
     const arc = sec.querySelector<SVGCircleElement>('.svc-dial__arc')!;
     const head = sec.querySelector<SVGGElement>('.svc-dial__head')!;
     const majors = [...sec.querySelectorAll<SVGLineElement>('.svc-dial__tick.is-major')];
+    const wheel = sec.querySelector<SVGGElement>('.svc-dial__wheel');
+    const labels = [...sec.querySelectorAll<SVGTextElement>('.svc-dial__label')];
     const items = [...sec.querySelectorAll<HTMLElement>('.svc__item')];
     const n = items.length;
-    const parts = (el: HTMLElement) => el.querySelectorAll<HTMLElement>('.num, .svc__name, .svc__text, .svc__go');
+    const parts = (el: HTMLElement) => el.querySelectorAll<HTMLElement>('.svc__icon, .num, .svc__name, .svc__text, .svc__go');
     const notes = (el: HTMLElement) => el.querySelectorAll<HTMLElement>('.svc__tags li');
 
     const touch = isTouch();
@@ -53,6 +55,7 @@ export function initServiceDial(root: ParentNode = document): () => void {
       const dir = i > current ? 1 : -1;
       current = i;
       majors.forEach((t, k) => t.classList.toggle('is-on', k <= i));
+      labels.forEach((t, k) => t.classList.toggle('is-on', k === i));
       items.forEach((el) => el.classList.toggle('is-active', el === items[i]));
       const next = items[i];
       if (instant) {
@@ -60,14 +63,16 @@ export function initServiceDial(root: ParentNode = document): () => void {
         return;
       }
       if (prev) {
-        gsap.to(parts(prev), { y: -50 * dir, opacity: 0, filter: blur(8), duration: touch ? 0.35 : 0.5, ease: 'power2.in', stagger: 0.03, overwrite: true });
-        gsap.to(notes(prev), { opacity: 0, x: 12, duration: 0.3, overwrite: true });
-        gsap.to(prev, { opacity: 0, duration: 0.01, delay: 0.5, overwrite: true });
+        gsap.to(parts(prev), { y: -50 * dir, opacity: 0, filter: blur(8), duration: 0.35, ease: 'power2.in', stagger: 0.02, overwrite: true });
+        gsap.to(notes(prev), { opacity: 0, x: 12, duration: 0.25, overwrite: true });
+        gsap.to(prev, { opacity: 0, duration: 0.01, delay: 0.38, overwrite: true });
       }
       gsap.set(next, { opacity: 1, overwrite: true });
       gsap.fromTo(parts(next), { y: 60 * dir, opacity: 0, filter: blur(8) },
-        { y: 0, opacity: 1, filter: blur(0), duration: touch ? 0.7 : 1, ease: 'expo.out', stagger: 0.06, delay: 0.25, overwrite: true });
-      gsap.fromTo(notes(next), { opacity: 0, x: 16 }, { opacity: 1, x: 0, duration: 0.8, ease: 'expo.out', stagger: 0.07, delay: 0.45, overwrite: true });
+        { y: 0, opacity: 1, filter: blur(0), duration: touch ? 0.6 : 0.75, ease: 'expo.out', stagger: 0.045, delay: 0.15, overwrite: true });
+      // The service's line drawing draws itself in.
+      gsap.fromTo(next.querySelectorAll('.svc__icon path'), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.9, ease: 'power2.inOut', delay: 0.2, overwrite: true });
+      gsap.fromTo(notes(next), { opacity: 0, x: 16 }, { opacity: 1, x: 0, duration: 0.6, ease: 'expo.out', stagger: 0.05, delay: 0.3, overwrite: true });
     };
     show(0, true);
 
@@ -83,7 +88,9 @@ export function initServiceDial(root: ParentNode = document): () => void {
     const progressTo = (p: number) => {
       const frac = Math.max(0.004, (p * (n - 1)) / n);
       setArc(1 - frac);
-      head.setAttribute('transform', `rotate(${(frac * 360).toFixed(2)} 500 500)`);
+      // The wheel turns with the scroll so the arc's end and the current service sit under the pointer at the top.
+      if (wheel) gsap.to(wheel, { rotation: -frac * 360, svgOrigin: '500 500', duration: 0.6, ease: 'power3.out', overwrite: true });
+      else head.setAttribute('transform', `rotate(${(frac * 360).toFixed(2)} 500 500)`);
       const i = Math.min(n - 1, Math.max(0, Math.round(p * (n - 1))));
       show(i);
       hint?.classList.toggle('is-last', i === n - 1);
@@ -92,7 +99,7 @@ export function initServiceDial(root: ParentNode = document): () => void {
 
     const lenis = getLenis();
     const st = ScrollTrigger.create({
-      trigger: stage, start: 'top top', end: () => `+=${innerHeight * (touch ? 0.32 : 0.5) * n}`,
+      trigger: stage, start: 'top top', end: () => `+=${innerHeight * (touch ? 0.26 : 0.5) * n}`,
       pin: true, anticipatePin: 1,
       // Sections further down set up their own triggers too; this pin must be measured first so they sit below its extra height.
       refreshPriority: 3,
@@ -117,7 +124,7 @@ export function initServiceDial(root: ParentNode = document): () => void {
     };
     const lock = (i: number) => {
       if (!lenis || locked) return;
-      locked = true; lenis.stop(); glide(i, 0.6);
+      locked = true; lenis.stop(); glide(i, 0.5);
     };
     const release = (dir: number) => {
       if (!lenis) return;
@@ -129,7 +136,7 @@ export function initServiceDial(root: ParentNode = document): () => void {
       if (moving) return;
       const t = at + dir;
       if (t < 0 || t >= n) release(dir);
-      else glide(t, 0.9);
+      else glide(t, 0.6);
     };
     function onToggle(active: boolean, dir: number) {
       if (!lenis) return;
@@ -168,6 +175,29 @@ export function initServiceDial(root: ParentNode = document): () => void {
       window.addEventListener('keydown', onKey);
     }
 
+    // ---- Spokes: click a service's tick or name on the wheel to jump to it ----
+    const labelEls = [...sec.querySelectorAll<SVGTextElement>('.svc-dial__label')];
+    const hitOf = (e: Event) => (e.target as Element).closest?.('.svc-dial__hit') as SVGElement | null;
+    const setHover = (i: number) => {
+      majors.forEach((t, k) => t.classList.toggle('is-hover', k === i));
+      labelEls.forEach((t, k) => t.classList.toggle('is-hover', k === i));
+    };
+    const onHitClick = (e: MouseEvent) => {
+      const hit = hitOf(e);
+      if (!hit) return;
+      const i = Number(hit.dataset.step);
+      if (lenis) {
+        if (!locked) { locked = true; lenis.stop(); }
+        moving = false;
+        glide(i, Math.min(1.1, 0.45 + 0.08 * Math.abs(i - at)));
+      } else window.scrollTo({ top: stepY(i), behavior: 'smooth' });
+    };
+    const onHitOver = (e: PointerEvent) => { const hit = hitOf(e); setHover(hit ? Number(hit.dataset.step) : -1); };
+    const onHitOut = () => setHover(-1);
+    dial.addEventListener('click', onHitClick);
+    dial.addEventListener('pointerover', onHitOver);
+    dial.addEventListener('pointerleave', onHitOut);
+
     // Keyboard: tabbing to a service scrolls the page to its step, so it is the one on screen.
     const onFocus = (e: FocusEvent) => {
       const i = items.findIndex((el) => el.contains(e.target as Node));
@@ -183,13 +213,19 @@ export function initServiceDial(root: ParentNode = document): () => void {
       sec.removeEventListener('focusin', onFocus);
       window.removeEventListener('wheel', onWheel, { capture: true });
       window.removeEventListener('keydown', onKey);
+      dial.removeEventListener('click', onHitClick);
+      dial.removeEventListener('pointerover', onHitOver);
+      dial.removeEventListener('pointerleave', onHitOut);
+      setHover(-1);
       if (locked) lenis?.start();
       hint?.classList.remove('is-last');
       sec.classList.remove('is-dial');
       panel.classList.remove('tone-ink');
       majors.forEach((t) => t.classList.remove('is-on'));
+      labels.forEach((t) => t.classList.remove('is-on'));
+      if (wheel) gsap.set(wheel, { clearProps: 'transform' });
       items.forEach((el) => el.classList.remove('is-active'));
-      gsap.set([...items, ...items.flatMap((el) => [...parts(el), ...notes(el)]), panel, dial, arc], { clearProps: 'all' });
+      gsap.set([...items, ...items.flatMap((el) => [...parts(el), ...notes(el), ...el.querySelectorAll<SVGPathElement>('.svc__icon path')]), panel, dial, arc], { clearProps: 'all' });
       head.removeAttribute('transform');
     };
   });

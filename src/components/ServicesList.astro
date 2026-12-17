@@ -13,6 +13,26 @@ const ticks = Array.from({ length: total * 5 }, (_, i) => {
   return { major, step: i / 5, x1: f(C + Math.cos(a) * r1), y1: f(C + Math.sin(a) * r1), x2: f(C + Math.cos(a) * r2), y2: f(C + Math.sin(a) * r2) };
 });
 const pad = (n: number) => String(n).padStart(2, '0');
+
+// A small line drawing per service (24 x 24, stroked). It draws itself in when the service comes on.
+const icons: Record<string, string> = {
+  web: 'M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01M9 13l-2 2 2 2M15 13l2 2-2 2',
+  platforms: 'M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5',
+  ai: 'M12 3v3M12 18v3M3 12h3M18 12h3M7 7h10v10H7zM10 10h4v4h-4z',
+  care: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10zM8.5 11h2l1-2 1.5 4 1-2h1.5',
+  ecommerce: 'M3 4h2l2.4 11h10.2L20 7H6.2M9.5 19.5h.01M16.5 19.5h.01',
+  apps: 'M7 2h10v20H7zM11 18h2M10 5h4',
+  uiux: 'M4 4h16v16H4zM4 9h16M9 9v11M12 13h5M12 16h3',
+  seo: 'M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13M15.5 15.5L21 21M8 12l2-2 1.5 1.5L14 9',
+  social: 'M4 5h16v11H9l-5 4zM8 10h.01M12 10h.01M16 10h.01',
+  content: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 15h7M9 18h4',
+  branding: 'M12 3l2.6 5.6L20 9.4l-4 4.1 1 5.9-5-2.8-5 2.8 1-5.9-4-4.1 5.4-.8z',
+  graphic: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3M15 20h5',
+  video: 'M3 6h13v12H3zM16 10l5-3v10l-5-3M8 9.5v5l4-2.5z',
+  consulting: 'M5 4h14v10H11l-4 3v-3H5zM9 8h6M9 11h4',
+};
+// Service names around the wheel, one at each long tick. The wheel turns so the active one sits under the pointer at the top.
+const labels = services.map((s, i) => ({ text: s.short, a: ((i / total) * 360).toFixed(2) }));
 ---
 <section class="section container split svc-sec" data-section="services" data-tone="deep" aria-labelledby="services-title">
   <h2 id="services-title" class="split__title h2">Services</h2>
@@ -20,6 +40,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
     <div class="svc-panel">
       <div class="svc-dial" aria-hidden="true">
         <svg viewBox="0 0 1000 1000" class="svc-dial__svg">
+          <g class="svc-dial__wheel">
           <g class="svc-dial__ticks">
             {ticks.map((t) => (
               <line class:list={['svc-dial__tick', { 'is-major': t.major }]} data-step={t.major ? t.step : undefined} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} />
@@ -27,6 +48,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
           </g>
           <circle class="svc-dial__track" cx="500" cy="500" r="486" />
           <circle class="svc-dial__arc" cx="500" cy="500" r="486" pathLength="1" transform="rotate(-90 500 500)" />
+          <g class="svc-dial__labels">
+            {labels.map((l) => <text class="svc-dial__label" x="500" y="150" text-anchor="middle" transform={`rotate(${l.a} 500 500)`}>{l.text}</text>)}
+          </g>
+          <g class="svc-dial__hits">
+            {labels.map((l, i) => <rect class="svc-dial__hit" data-step={i} x="462" y="110" width="76" height="360" rx="38" transform={`rotate(${l.a} 500 500)`}><title>{services[i].name}</title></rect>)}
+          </g>
+          </g>
+          <path class="svc-dial__pointer" d="M486 -14 L514 -14 L500 6 Z" />
           <g class="svc-dial__head"><circle cx="500" cy="14" r="9" /></g>
         </svg>
       </div>
@@ -38,6 +67,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
         {services.map((s, i) => (
           <li class="svc__item" data-service={s.slug}>
             <a class="svc__link" href={withBase(`/services/${s.slug}`)} data-cursor="Explore">
+              {icons[s.slug] && <svg class="svc__icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icons[s.slug]} pathLength="1" /></svg>}
               <span class="num">{pad(i + 1)}<span class="num__of"> / {pad(total)}</span></span>
               <h3 class="h3 svc__name">{s.name}</h3>
               <p class="svc__text">{s.summary}</p>
@@ -57,7 +87,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
   .svc__item + .svc__item { margin-top: clamp(40px, 5vw, 80px); }
   .svc__link { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); column-gap: var(--gutter); row-gap: 10px; align-items: end; }
   .svc__link .num { grid-column: 1 / -1; }
-  .num__of, .svc__go, .svc-dial, .svc-hint { display: none; }
+  .num__of, .svc__go, .svc-dial, .svc-hint, .svc__icon { display: none; }
   .svc__name { color: var(--c-ink); font-size: clamp(1.8rem, 3vw, 2.6rem); transition: color 0.3s; }
   .svc__link:hover .svc__name { color: var(--c-accent-ink); }
   .svc__text { align-self: end; }
@@ -93,10 +123,24 @@ const pad = (n: number) => String(n).padStart(2, '0');
   .svc-dial__track { fill: none; stroke: color-mix(in srgb, var(--c-ink) 8%, transparent); stroke-width: 2; }
   .svc-dial__arc { fill: none; stroke: var(--c-accent); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
   .svc-dial__head { fill: var(--c-accent); filter: drop-shadow(0 0 10px var(--c-accent)); }
+  /* The wheel turns under a fixed pointer at 12 o'clock; the service names ride round with it. */
+  .svc-dial__head { display: none; }
+  .svc-dial__label { font-family: var(--f-mono); font-size: 22px; letter-spacing: 0.08em; text-transform: uppercase; fill: color-mix(in srgb, var(--c-ink) 38%, transparent); transition: fill 0.4s, font-size 0.4s; }
+  .svc-dial__label.is-on { fill: var(--c-accent); font-size: 26px; }
+  .svc-dial__pointer { fill: var(--c-accent); filter: drop-shadow(0 0 8px var(--c-accent)); }
 
   .is-dial .svc { position: absolute; inset: 0; }
   .is-dial .svc__item { position: absolute; inset: 0; margin: 0; opacity: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; }
-  .is-dial .svc__item.is-active { pointer-events: auto; }
+  .is-dial .svc__item.is-active .svc__link { pointer-events: auto; }
+  /* Each service's spoke (its long tick and name) is a button that turns the wheel to it. */
+  .is-dial .svc-dial { z-index: 1; pointer-events: none; }
+  .svc-dial__hit { fill: transparent; pointer-events: all; cursor: pointer; }
+  .svc-dial__tick.is-major.is-hover { stroke: var(--c-accent); }
+  .svc-dial__label.is-hover { fill: var(--c-ink); }
+  .is-dial .svc__icon { display: block; width: 44px; height: 44px; margin-bottom: -4px; }
+  .svc__icon path { fill: none; stroke: var(--c-accent); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+  /* Phones: the active service's name already sits under the pointer, so the icon would crowd it. */
+  @media (max-width: 760px) { .is-dial .svc__icon { display: none; } }
   .is-dial .svc__link {
     width: calc(var(--dial) * 0.58); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px;
   }
@@ -132,7 +176,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
   /* Phones: the dial is a ring behind the text; the deliverables sit under the service, the hint at the bottom. */
   @media (max-width: 760px) {
-    .is-dial .svc-panel { --dial: min(92vw, 62svh); }
+    /* A wheel wider than the screen: its sides run off the edges, so the top arc reads like a rotary dial. */
+    .is-dial .svc-panel { --dial: min(132vw, 72svh); }
+    .is-dial .svc-dial { top: 54%; }
+    .svc-dial__label { font-size: 24px; }
+    .svc-dial__label.is-on { font-size: 28px; }
     .is-dial .svc__link { width: calc(100vw - 2 * var(--gutter) - 20px); gap: 12px; }
     .is-dial .svc__name { font-size: clamp(1.7rem, 8vw, 2.3rem); }
     .is-dial .svc__text { font-size: 0.95rem; line-height: 1.4; max-width: 30ch; }

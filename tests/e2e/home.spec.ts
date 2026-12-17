@@ -20,13 +20,22 @@ test('every Start a project link points to the contact page', async ({ page }) =
 });
 
 test('services list shows all fourteen services numbered in the accent colour', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 }); // the plain list; wider screens get the dial
+  // Every screen gets the dial when motion is allowed; the plain numbered list is the reduced-motion layout.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   const items = page.locator('[data-section="services"] [data-service]');
   await expect(items).toHaveCount(14);
   await expect(items.first()).toContainText('Web Development');
   const color = await items.first().locator('.num').evaluate((e) => getComputedStyle(e).color);
   expect(color).toBe('rgb(61, 116, 0)'); // --c-accent-ink in the light theme
+});
+
+test('phones get the services dial when motion is allowed', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('.svc-sec')).toHaveClass(/is-dial/);
+  await expect(page.locator('.svc-dial__label')).toHaveCount(14);
 });
 
 test('client voices stays hidden until real testimonials exist', async ({ page }) => {
@@ -87,6 +96,18 @@ test('services dial stops on each service: one wheel gesture moves exactly one s
   await expect(active).toHaveAttribute('data-service', 'platforms');
   await page.keyboard.press('ArrowDown');
   await expect(active).toHaveAttribute('data-service', 'ai', { timeout: 3000 });
+});
+
+test('services dial: clicking a service on the wheel jumps to it', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'clicking is a desktop interaction');
+  await page.goto('/');
+  const sec = page.locator('[data-section="services"]');
+  await expect(sec).toHaveClass(/is-dial/);
+  const top = await page.evaluate(() => document.querySelector('.svc-stage')!.getBoundingClientRect().top + scrollY);
+  await page.evaluate((y) => window.scrollTo(0, y + 2), top);
+  await page.waitForTimeout(800);
+  await sec.locator('.svc-dial__hit[data-step="6"]').click({ force: true });
+  await expect(sec.locator('.svc__item.is-active')).toHaveAttribute('data-service', 'uiux', { timeout: 3000 });
 });
 
 test('IN*DETAIL cloth line: scrolling pulls the line, a focused print shows its project, Enter opens it', async ({ page, isMobile }) => {
