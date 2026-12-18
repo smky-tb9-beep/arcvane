@@ -3,9 +3,12 @@
 // "enter" ring appears. Clicking (or tapping, or Enter on the focused ring) cracks the screen like
 // glass at that point; the shards fly and fall away, revealing the hero as its intro starts.
 // Reduced motion (and automated browsers) skip the gate and lift the overlay as before.
+// At 100% the Learnisium Hub launch teaser (LaunchTeaser.astro) shows first; its Continue button
+// breaks the glass from where it was pressed. Automated browsers skip the teaser too.
 // The logic is an inline script so it also runs after client-side navigation back to Home;
 // on any visit after the first it removes the overlay immediately.
 import { WORDMARK } from '../lib/seo';
+import LaunchTeaser from './LaunchTeaser.astro';
 ---
 <div class="preloader" data-lenis-prevent>
   <div class="preloader__sheen" aria-hidden="true"></div>
@@ -21,6 +24,7 @@ import { WORDMARK } from '../lib/seo';
   </button>
   <span class="preloader__count" aria-hidden="true">000</span>
   <p class="preloader__hint" aria-hidden="true"><span data-verb>Click</span> anywhere to break through</p>
+  <LaunchTeaser />
 </div>
 <script is:inline data-astro-rerun>
   (function () {
@@ -60,6 +64,7 @@ import { WORDMARK } from '../lib/seo';
       path.style.strokeDashoffset = String(1 - p);
       if (p >= 1 || elapsed > maxMs) {
         path.style.strokeDashoffset = '0';
+        if (!navigator.webdriver && window.avTeaser) { openTeaser(); return; }
         if (gate) { openGate(); return; }
         markSeen();
         reveal();
@@ -67,6 +72,21 @@ import { WORDMARK } from '../lib/seo';
         return;
       }
       requestAnimationFrame(step);
+    }
+
+    // ---- The launch teaser: shown at 100%; Continue breaks the glass from the button ----
+    function openTeaser() {
+      root.classList.add('av-intro-lock');
+      scrollTo(0, 0);
+      document.addEventListener('astro:before-swap', unlock, { once: true });
+      el.classList.add('is-teaser');
+      window.avTeaser.open(function (x, y) {
+        el.classList.remove('is-teaser');
+        markSeen();
+        var done = function () { unlock(); el.remove(); };
+        if (reduced) { reveal(); setTimeout(done, 700); return; }
+        try { shatter(x, y, done); } catch (err) { reveal(); setTimeout(done, 700); }
+      });
     }
 
     // ---- The gate: wait for a click/tap anywhere (or Enter/Space on the focused ring) ----
@@ -283,6 +303,7 @@ import { WORDMARK } from '../lib/seo';
   .preloader__sheen { position: absolute; inset: -20%; pointer-events: none; opacity: 0; background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.4) 48%, rgba(255, 255, 255, 0.1) 52%, transparent 60%); transform: translateX(-60%); }
   :global(:root[data-theme='dark']) .preloader__sheen { background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.07) 48%, rgba(255, 255, 255, 0.02) 52%, transparent 60%); }
 
+  .preloader.is-teaser .preloader__count { opacity: 0; }
   .preloader.is-gate .preloader__count { opacity: 0; transform: translateY(20px); }
   .preloader.is-gate .preloader__enter { opacity: 1; visibility: visible; transform: none; transition: opacity 0.7s, transform 1.1s var(--ease-out-expo), visibility 0s; }
   .preloader.is-gate .preloader__hint { opacity: 1; }

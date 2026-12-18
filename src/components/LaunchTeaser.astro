@@ -1,0 +1,177 @@
+---
+// Product announcement shown inside the preloader once it reaches 100%: Learnisium Hub, our learning
+// platform, is coming soon. The Learnisium logo in 3D builds itself up in pixels in the middle
+// (scripts/gl/teaserLogo.ts), with a countdown and COMING*SOON set like the hero's wordmark.
+// Continue hands back to the preloader, which breaks the glass into the hero.
+// The preloader calls window.avTeaser.open(onContinue). Edit LAUNCH below to change the date.
+import mark from '../assets/launch/learnisium-mark-lg.png';
+import { BRAND, EMAIL } from '../lib/seo';
+
+const LAUNCH = {
+  date: '2027-01-01T00:00:00+05:00', // launch: 1 January 2027, midnight Pakistan time
+  url: '', // the LMS address once it is live, e.g. https://learnisiumhub.com
+};
+---
+<section class="teaser" aria-labelledby="teaser-title" data-launch={LAUNCH.date} hidden>
+  <header class="teaser__top">
+    <span class="teaser__brand">LEARNISIUM <span>HUB</span></span>
+    <a class="teaser__contact" href={`mailto:${EMAIL}`}>Contact</a>
+  </header>
+
+  <div class="teaser__stage">
+    <img class="teaser__fallback" src={mark.src} width={mark.width} height={mark.height} alt="Learnisium Hub logo" />
+    <canvas aria-hidden="true"></canvas>
+  </div>
+
+  <div class="teaser__info">
+    <p class="teaser__count" role="timer" aria-label="Time until launch">
+      <span><b data-u="d">00</b><small>Days</small></span><i>:</i>
+      <span><b data-u="h">00</b><small>Hours</small></span><i>:</i>
+      <span><b data-u="m">00</b><small>Min</small></span><i>:</i>
+      <span><b data-u="s">00</b><small>Sec</small></span>
+    </p>
+    <h2 id="teaser-title" class="teaser__word" aria-label="Coming soon">Coming<span class="star" aria-hidden="true">*</span>soon</h2>
+    <p class="teaser__lede">Learnisium Hub, the LMS from {BRAND}, launches on 1 January 2027.{LAUNCH.url && <> <a href={LAUNCH.url} target="_blank" rel="noopener">Visit it</a></>}</p>
+  </div>
+
+  <footer class="teaser__foot">
+    <span>*New from {BRAND}</span>
+    <button class="teaser__continue" type="button" data-continue>
+      Continue to {BRAND}
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+    </button>
+  </footer>
+</section>
+
+<script>
+  // The 3D logo lives in a bundled module (three.js); the inline script below starts it on open.
+  import { mountTeaserLogo, type TeaserLogo } from '../scripts/gl/teaserLogo';
+  let logo: TeaserLogo | null = null;
+  (window as Window & { avTeaser3d?: unknown }).avTeaser3d = {
+    async start(root: HTMLElement) {
+      const canvas = root.querySelector<HTMLCanvasElement>('.teaser__stage canvas');
+      const img = root.querySelector<HTMLImageElement>('.teaser__fallback');
+      if (canvas && img) {
+        try { logo = await mountTeaserLogo(canvas, img.currentSrc || img.src, root); } catch (err) { console.warn('[teaser]', err); }
+      }
+      root.classList.remove('is-pending');
+      if (logo) root.classList.add('has-3d');
+    },
+    stop() { logo?.dispose(); logo = null; },
+  };
+  document.dispatchEvent(new Event('av:teaser3d'));
+</script>
+
+<script is:inline data-astro-rerun>
+  (function () {
+    var root = document.querySelector('.teaser');
+    if (!root) return;
+    var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var $ = function (s) { return root.querySelector(s); };
+    var timer = 0, opened = false;
+
+    // ---- Countdown ----
+    var target = new Date(root.dataset.launch).getTime();
+    var cells = {};
+    root.querySelectorAll('[data-u]').forEach(function (b) { cells[b.dataset.u] = b; });
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function tick() {
+      var s = Math.max(0, Math.floor((target - Date.now()) / 1000));
+      if (!s) { $('.teaser__count').hidden = true; $('#teaser-title').innerHTML = 'Now<span class="star" aria-hidden="true">*</span>live'; return; }
+      cells.d.textContent = pad(Math.floor(s / 86400)); s %= 86400;
+      cells.h.textContent = pad(Math.floor(s / 3600)); s %= 3600;
+      cells.m.textContent = pad(Math.floor(s / 60)); cells.s.textContent = pad(s % 60);
+      timer = setTimeout(tick, 1000 - (Date.now() % 1000));
+    }
+
+    // The 3D module may load before or after the preloader opens the teaser.
+    function start3d() { if (opened && !reduced && window.avTeaser3d && !root.dataset.started) { root.dataset.started = '1'; window.avTeaser3d.start(root); } }
+    document.addEventListener('av:teaser3d', start3d, { once: true });
+
+    // ---- Called by the preloader at 100% ----
+    window.avTeaser = {
+      open: function (onContinue) {
+        opened = true;
+        if (!reduced) root.classList.add('is-pending'); // keep the flat logo hidden while 3D starts
+        root.hidden = false;
+        requestAnimationFrame(function () { root.classList.add('is-open'); });
+        tick();
+        start3d();
+        // If 3D never starts (no module, no GPU), show the flat logo after a moment.
+        setTimeout(function () { if (!root.classList.contains('has-3d')) root.classList.remove('is-pending'); }, 2500);
+        setTimeout(function () { var c = $('[data-continue]'); if (c && (!document.activeElement || document.activeElement === document.body)) c.focus({ preventScroll: true }); }, 500);
+        $('[data-continue]').addEventListener('click', function (e) {
+          var r = e.currentTarget.getBoundingClientRect();
+          var x = e.detail ? e.clientX : r.left + r.width / 2, y = e.detail ? e.clientY : r.top + r.height / 2;
+          clearTimeout(timer);
+          root.classList.remove('is-open');
+          root.classList.add('is-leaving');
+          setTimeout(function () {
+            if (window.avTeaser3d) window.avTeaser3d.stop();
+            root.remove(); onContinue(x, y);
+          }, reduced ? 0 : 420);
+        }, { once: true });
+      },
+    };
+  })();
+</script>
+
+<style>
+  /* Uses the site's own theme tokens, so it follows light (paper) and dark (graphite) like the rest of ARC. */
+  .teaser {
+    position: absolute; inset: 0; z-index: 3; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+    display: grid; grid-template-rows: auto minmax(240px, 1fr) auto auto; gap: clamp(8px, 1.8vh, 18px);
+    padding: clamp(16px, 2.6vw, 32px) var(--gutter);
+    color: var(--c-text); cursor: auto; touch-action: auto;
+    background: radial-gradient(circle at 1px 1px, var(--field-dot) 1px, transparent 0) 0 0 / 24px 24px, var(--c-bg);
+    opacity: 0; transition: opacity 0.7s;
+  }
+  .teaser.is-open { opacity: 1; }
+  .teaser.is-leaving { opacity: 0; transition-duration: 0.4s; }
+  .teaser[hidden] { display: none; }
+  .teaser a { color: var(--c-ink); }
+
+  .teaser__top, .teaser__foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .teaser__brand { font-family: var(--f-display); font-weight: 800; font-size: 0.95rem; letter-spacing: 0.06em; color: var(--c-ink); }
+  .teaser__brand span { font-weight: 500; }
+  .teaser__contact { padding: 10px 22px; border: 1px solid var(--c-line); border-radius: 999px; text-decoration: none; font-weight: 500; transition: border-color 0.2s; }
+  .teaser__contact:hover { border-color: var(--c-ink); }
+
+  .teaser__stage { position: relative; min-height: 0; display: grid; place-items: center; }
+  .teaser__stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  .teaser__stage canvas.is-ready { opacity: 1; }
+  .teaser__fallback { width: auto; height: auto; max-width: min(86%, 520px); max-height: 96%; transition: opacity 0.5s; }
+  .teaser.is-pending .teaser__fallback, .teaser.has-3d .teaser__fallback { opacity: 0; }
+
+  .teaser__info { display: grid; justify-items: center; text-align: center; }
+  /* The clock: mono digits like the preloader's counter, lime-accent separators, mono labels. */
+  .teaser__count { display: flex; align-items: flex-start; gap: clamp(8px, 1.4vw, 18px); margin: 0 0 clamp(8px, 1.4vh, 14px); font-family: var(--f-mono); color: var(--c-ink); }
+  .teaser__count span { display: grid; justify-items: center; }
+  .teaser__count b { font-weight: 400; font-size: clamp(1.5rem, 2.8vw, 2.4rem); line-height: 1; font-variant-numeric: tabular-nums; }
+  .teaser__count small { margin-top: 6px; font-size: var(--fs-small); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text); }
+  .teaser__count i { font-style: normal; font-size: clamp(1.3rem, 2.4vw, 2rem); line-height: 1.1; color: var(--c-accent-ink); }
+  .teaser__count[hidden] { display: none; }
+  /* COMING*SOON, set like the hero's ARC*STEAD. */
+  .teaser__word {
+    margin: 0; font-family: var(--f-display); font-weight: 800; text-transform: uppercase; white-space: nowrap;
+    font-size: clamp(2.6rem, min(10.5vw, 12vh), 10rem); line-height: 0.82; letter-spacing: -0.04em; color: var(--c-ink);
+  }
+  .teaser__word .star { display: inline-block; font-weight: 700; color: var(--c-accent-ink); transform: translateY(-0.02em); }
+  .teaser__lede { margin: clamp(10px, 1.8vh, 18px) 0 0; max-width: 40ch; font-size: clamp(1rem, 1.3vw, 1.25rem); line-height: 1.4; color: var(--c-ink); text-wrap: balance; }
+
+  .teaser__foot > span { font-family: var(--f-mono); font-size: var(--fs-small); letter-spacing: 0.04em; text-transform: uppercase; }
+  .teaser__continue { appearance: none; border: 1px solid var(--c-ink); border-radius: 999px; padding: 14px 28px; display: inline-flex; align-items: center; gap: 10px; font: inherit; font-weight: 500; font-size: 1.05rem; cursor: pointer; background: var(--c-ink); color: var(--c-bg); transition: transform 0.2s var(--ease-out-expo); }
+  .teaser__continue:hover { transform: translateX(3px); }
+  .teaser__continue svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .teaser :focus-visible { outline: 2px solid var(--c-accent-ink); outline-offset: 3px; }
+
+  @media (max-width: 600px) {
+    .teaser { grid-template-rows: auto minmax(260px, 1fr) auto auto; }
+    .teaser__word { font-size: 11.4vw; }
+    .teaser__foot { flex-direction: column-reverse; align-items: stretch; text-align: center; gap: 12px; }
+    .teaser__continue { justify-content: center; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .teaser { transition: none; }
+  }
+</style>
