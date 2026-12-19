@@ -15,6 +15,7 @@ const grid = work.slice(0, 6);
 <section class="about" data-section="about-reveal" data-tone="ink" aria-labelledby="reveal-title" data-ribbon={JSON.stringify(ribbon)}>
   <div class="about__stage">
     <div class="about__glow" aria-hidden="true"></div>
+    <div class="about__core" aria-hidden="true"></div>
     <div class="about__cross" aria-hidden="true"><span>+</span></div>
 
     <h2 id="reveal-title" class="about__kicker"><span class="about__dot" aria-hidden="true"></span>The studio</h2>
@@ -188,6 +189,8 @@ const grid = work.slice(0, 6);
         cap.style.transform = `translate3d(-50%, ${rise}vh, 0)`;
         cap.style.opacity = String(1 - span(p, 0.52, 0.57));
         root.style.setProperty('--intro', String(1 - span(p, 0, 0.05)));
+        // The hero cube's lime core lives on behind the headline, then fades as the ribbon takes over.
+        root.style.setProperty('--core', String(1 - span(p, 0.36, 0.56)));
         root.style.setProperty('--rule', String(easeOut(span(p, 0.72, 0.86))));
         const grid = p > 0.86;
         if (grid !== shownGrid) { shownGrid = grid; root.classList.toggle('is-grid', grid); }
@@ -213,6 +216,7 @@ const grid = work.slice(0, 6);
       [l1, l2, cap, rule].forEach((el) => el.removeAttribute('style'));
       root.style.removeProperty('--intro');
       root.style.removeProperty('--rule');
+      root.style.removeProperty('--core');
     };
   });
 </script>
@@ -220,7 +224,7 @@ const grid = work.slice(0, 6);
 <style>
   /* ---------- Static layout (no JS, phones, reduced motion, no GPU) ---------- */
   .about { position: relative; padding-block: clamp(96px, 12vw, 180px); padding-inline: var(--gutter); background: var(--c-bg); color: var(--c-ink); }
-  .about__glow, .about__cross, .about__rule { display: none; }
+  .about__glow, .about__core, .about__cross, .about__rule { display: none; }
   .about__kicker { display: flex; align-items: center; gap: 10px; font-family: var(--f-mono); font-size: var(--fs-small); font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text); margin-bottom: clamp(20px, 3vw, 40px); }
   .about__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-accent); }
   .about__hl { font-weight: 400; font-size: clamp(2.6rem, 8.4vw, 8.2rem); line-height: 0.95; letter-spacing: -0.055em; text-transform: uppercase; color: var(--c-ink); }
@@ -284,6 +288,18 @@ const grid = work.slice(0, 6);
 
   /* First frame: a soft glow from the top and a hairline with a + at its centre, faded out by p = .05 (--intro). */
   .about.is-3d .about__glow { display: block; position: absolute; inset: 0 0 58% 0; background: linear-gradient(180deg, color-mix(in srgb, var(--c-ink) 7%, transparent), transparent); opacity: var(--intro, 1); }
+  /* The lime glow the hero cube's core settles into (same size and place as the hero's halo). */
+  .about.is-3d .about__core {
+    display: block; position: absolute; z-index: 0; left: 50%; top: 50%; width: min(46vw, 620px); aspect-ratio: 1; translate: -50% -50%;
+    pointer-events: none; opacity: var(--core, 1); scale: calc(1 + 0.5 * (1 - var(--core, 1)));
+  }
+  .about.is-3d .about__core::before {
+    content: ''; position: absolute; inset: 0; border-radius: 50%; filter: blur(20px);
+    background: radial-gradient(circle, color-mix(in srgb, var(--c-accent) 30%, transparent), transparent 62%);
+    animation: about-breathe 5s ease-in-out infinite;
+  }
+  @keyframes about-breathe { 50% { scale: 1.08; opacity: 0.7; } }
+  @media (prefers-reduced-motion: reduce) { .about.is-3d .about__core::before { animation: none; } }
   .about.is-3d .about__cross { display: block; position: absolute; left: 0; right: 0; top: 37.5%; height: 1px; background: var(--c-line); opacity: var(--intro, 1); }
   .about.is-3d .about__cross span { position: absolute; left: 50%; top: 50%; translate: -50% -52%; font-family: var(--f-mono); font-size: 14px; color: var(--c-text); background: var(--c-bg); padding-inline: 6px; line-height: 1; }
 

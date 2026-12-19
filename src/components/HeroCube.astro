@@ -1,0 +1,412 @@
+---
+import { BRAND, WORDMARK, MOTTO } from '../lib/seo';
+
+// Hero, cube version. Built from OriginKit's hero-90 ("Vanta Hero"): a self-solving puzzle cube
+// (scripts/gl/onyxRiddle.ts) in front of a faint giant wordmark with lime running round its letters,
+// the headline split either side of the cube, the intro under it and Build · Run · Grow across the bottom.
+// Re-dressed in the site's theme: semantic --c-* tokens (so the sun/moon toggle just works), Inter for
+// the headline and cube letters, JetBrains Mono where hero-90 used Michroma, lime instead of red.
+// Without WebGL the cube is simply absent; everything else still reads.
+// Extras: scrolling pins the hero and the cube flies apart into About; hovering BUILD / RUN / GROW (or the
+// headline lines) turns the cube to the side that spells it; the lime border speeds up while the cube
+// scrambles; optional sound (off by default); the intro waits for the first-visit preloader.
+
+// One four-letter word per side of the cube: front, right, bottom, top, back, left.
+const WORDS = ['ARC*', 'SHIP', 'GROW', 'CODE'];
+// The side each motto word turns the cube to: BUILD → CODE (top), RUN → SHIP (right), GROW → GROW (bottom).
+const FACE_FOR = ['top', 'right', 'bottom'];
+---
+<section class="hcube" data-hcube data-section="hero">
+  <div class="hcube__pin" data-hcube-pin>
+    <!-- The wordmark: a faint outline, with lime light running round the letters. SVG so the stroke can be dashed. -->
+    <svg class="hcube__word" viewBox="0 0 1000 180" aria-hidden="true" focusable="false" data-hcube-word>
+      <defs>
+        <linearGradient id="hcube-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="currentColor" stop-opacity="0.06" />
+          <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <text class="hcube__word-base" x="500" y="150" text-anchor="middle" textLength="990" lengthAdjust="spacingAndGlyphs">{WORDMARK}</text>
+      <text class="hcube__word-run" x="500" y="150" text-anchor="middle" textLength="990" lengthAdjust="spacingAndGlyphs">{WORDMARK}</text>
+      <text class="hcube__word-run hcube__word-run--b" x="500" y="150" text-anchor="middle" textLength="990" lengthAdjust="spacingAndGlyphs">{WORDMARK}</text>
+      <text class="hcube__word-run hcube__word-run--c" x="500" y="150" text-anchor="middle" textLength="990" lengthAdjust="spacingAndGlyphs">{WORDMARK}</text>
+    </svg>
+    <div class="hcube__halo" aria-hidden="true" data-hcube-halo></div>
+
+    <div
+      class="hcube__stage"
+      data-hcube-stage
+      data-words={WORDS.join(',')}
+      role="img"
+      aria-label={`A black puzzle cube spelling ${WORDS.join(', ')} that scrambles and solves itself. Drag a piece to pull it out; drag around the cube to spin it.`}
+    ></div>
+
+    <h1 class="hcube__head">
+      <span class="sr-only">{BRAND}: </span>
+      <span class="hcube__line hcube__line--l hcube-in" style="--d: 0.5s" data-face="top" data-out="l">We build it.</span>
+      <span class="hcube__line hcube__line--r hcube-in" style="--d: 0.6s" data-face="right" data-out="r">We run it.</span>
+    </h1>
+
+    <p class="hcube__intro hcube-in" style="--d: 0.75s" data-out="d">
+      A digital product studio. We design and build websites, platforms and AI tools, then run,
+      support and grow them long after launch.
+    </p>
+
+    <button type="button" class="hcube__sound hcube-in" style="--d: 0.95s" data-sound aria-pressed="false" data-out="d">
+      <i aria-hidden="true"><b></b><b></b><b></b></i><span data-sound-label>Sound off</span>
+    </button>
+
+    <!-- Build · Run · Grow: hover a word to turn the cube to the side that spells it (CODE, SHIP, GROW). -->
+    <p class="hcube__motto hcube-in" style="--d: 0.85s" aria-label={MOTTO} data-out="d">
+      {MOTTO.split(' · ').map((w, i) => (
+        <Fragment>
+          {i > 0 && <span class="hcube__dot" aria-hidden="true"></span>}
+          <span class="hcube__step" aria-hidden="true" style={`--i: ${i}`} data-face={FACE_FOR[i]}>{w}</span>
+        </Fragment>
+      ))}
+    </p>
+  </div>
+</section>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { onPage } from '../scripts/motion/transitions';
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  // Cube colours per site theme; the glow is the brand lime (--c-lime).
+  const LIME = '#9cff33';
+  const FINISH = { light: { body: '#1c1b1a', panel: '#2e2d2b' }, dark: { body: '#1a1b1d', panel: '#2b2d31' } };
+  const SPEED = 5;
+
+  const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+  const span = (x: number, a: number, b: number) => clamp01((x - a) / (b - a));
+  const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+  /* ---------- sound: synthesised with Web Audio, no files; off until the visitor turns it on ---------- */
+  let actx: AudioContext | null = null;
+  const audio = () => (actx ??= new AudioContext());
+  function click() {
+    const a = audio(), t = a.currentTime;
+    const buf = a.createBuffer(1, Math.floor(a.sampleRate * 0.04), a.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+    const src = a.createBufferSource(); src.buffer = buf;
+    const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600 + Math.random() * 900; bp.Q.value = 3;
+    const g = a.createGain(); g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+    src.connect(bp).connect(g).connect(a.destination); src.start(t);
+  }
+  function thwip(strength: number) {
+    const a = audio(), t = a.currentTime;
+    const o = a.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(760, t); o.frequency.exponentialRampToValueAtTime(130, t + 0.2);
+    // rubbery wobble on the pitch
+    const lfo = a.createOscillator(); lfo.frequency.value = 22; const lg = a.createGain(); lg.gain.value = 40;
+    lfo.connect(lg).connect(o.frequency);
+    const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05 + 0.13 * strength, t + 0.012); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+    o.connect(g).connect(a.destination); o.start(t); lfo.start(t); o.stop(t + 0.34); lfo.stop(t + 0.34);
+  }
+
+  onPage(() => {
+    const root = document.querySelector<HTMLElement>('[data-hcube]');
+    if (!root) return;
+    const pin = root.querySelector<HTMLElement>('[data-hcube-pin]')!;
+    const stage = root.querySelector<HTMLElement>('[data-hcube-stage]')!;
+    const word = root.querySelector<SVGElement>('[data-hcube-word]')!;
+    const halo = root.querySelector<HTMLElement>('[data-hcube-halo]')!;
+    const soundBtn = root.querySelector<HTMLButtonElement>('[data-sound]')!;
+    const soundLabel = root.querySelector<HTMLElement>('[data-sound-label]')!;
+    const words = (stage.dataset.words || 'ARC*').split(',');
+    const faceEls = Array.from(root.querySelectorAll<HTMLElement>('[data-face]'));
+    const outEls = Array.from(root.querySelectorAll<HTMLElement>('[data-out]'));
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let disposed = false;
+    let cube: { set(o: object): void; dispose(): void } | null = null;
+
+    const theme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+    const look = () => ({
+      colors: { ...FINISH[theme()], glow: LIME },
+      textColor: '#f5f5f3',
+      // glossy: low roughness, a full, sharp clear coat and stronger reflections
+      advanced: { exposure: theme() === 'dark' ? 92 : 100, sideLight: 70, coreGlow: 180, inner: 160, part: 13, roughness: 14, coat: 100, coatRoughness: 4, reflect: 130 },
+    });
+
+    // Sun/moon toggle: re-dress the cube for the new theme.
+    const mo = new MutationObserver(() => cube?.set(look()));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    /* ---------- sound toggle (remembered) ---------- */
+    let soundOn = false;
+    try { soundOn = localStorage.getItem('av-sound') === 'on'; } catch {}
+    const paintSound = () => { soundBtn.setAttribute('aria-pressed', String(soundOn)); soundLabel.textContent = soundOn ? 'Sound on' : 'Sound off'; };
+    const onSound = () => {
+      soundOn = !soundOn;
+      try { localStorage.setItem('av-sound', soundOn ? 'on' : 'off'); } catch {}
+      if (soundOn) { audio().resume(); click(); }
+      paintSound();
+    };
+    soundBtn.addEventListener('click', onSound);
+    paintSound();
+    const onEvent = (type: string, data?: unknown) => {
+      if (type === 'phase') root.classList.toggle('is-busy', data !== 'hold');
+      if (!soundOn || !actx || actx.state !== 'running') return;
+      if (type === 'turn') click();
+      if (type === 'snap') thwip(Number(data) || 0.5);
+    };
+
+    /* ---------- hover a word: the cube turns to the side that spells it ---------- */
+    let focusEl: HTMLElement | null = null;
+    const onEnter = (e: Event) => {
+      const el = e.currentTarget as HTMLElement;
+      focusEl?.classList.remove('is-focus');
+      focusEl = el; el.classList.add('is-focus');
+      cube?.set({ focus: el.dataset.face, speed: 0 });
+    };
+    const onLeaveWord = (e: Event) => {
+      const el = e.currentTarget as HTMLElement;
+      el.classList.remove('is-focus');
+      if (focusEl === el) { focusEl = null; cube?.set({ focus: null, speed: SPEED }); }
+    };
+    faceEls.forEach((el) => { el.addEventListener('pointerenter', onEnter); el.addEventListener('pointerleave', onLeaveWord); });
+
+    /* ---------- scroll hand-off: the cube flies apart, the core flares, the hero fades into About ---------- */
+    let st: ScrollTrigger | null = null;
+    if (!reduced) {
+      // About ("Engineered for / attention.") is pinned right underneath the hero (see the CSS below):
+      // the cube bursts, its lime core settles into the glow behind About's headline, and the light hero
+      // dissolves into the dark section in one movement, with no empty screen in between.
+      const about = document.querySelector<HTMLElement>('[data-section="about-reveal"]');
+      const aboutPinned = () => !!about?.classList.contains('is-3d');
+      if (about) about.dataset.toneStart = 'top 35%'; // the dark backdrop arrives with the hand-over
+      const apply = (p: number) => {
+        const ex = easeInOut(span(p, 0.02, 0.5));
+        const fly = span(p, 0.4, 0.76);
+        cube?.set({ explode: ex, fly: fly * fly });
+        const out = span(p, 0, 0.25);
+        outEls.forEach((el) => {
+          const k = el.dataset.out;
+          el.style.opacity = out ? String(1 - out) : '';
+          el.style.transform = !out ? '' : k === 'l' ? `translate3d(${-140 * out}px, 0, 0)` : k === 'r' ? `translate3d(${140 * out}px, 0, 0)` : `translate3d(0, ${30 * out}px, 0)`;
+        });
+        word.style.transform = p ? `scale(${1 + 0.18 * span(p, 0, 0.6)})` : '';
+        word.style.opacity = p ? String(1 - span(p, 0.25, 0.55)) : '';
+        if (aboutPinned()) {
+          // Hand-over: the flare swells with the burst, then gathers back into About's glow (same size,
+          // same place) while the pieces and the light backdrop fade and About fades up underneath.
+          // The pieces fly off past the edges, the core condenses, and a dark circle opens from it:
+          // About, waiting underneath, shows through the hole until it fills the screen.
+          const gather = easeInOut(span(p, 0.45, 0.85));
+          const hole = easeInOut(span(p, 0.48, 0.92));
+          halo.style.transform = p ? `scale(${1 + 1.4 * ex * (1 - gather)})` : '';
+          halo.style.opacity = p > 0.88 ? String(1 - span(p, 0.88, 1)) : '';
+          stage.style.opacity = p > 0.7 ? String(1 - span(p, 0.7, 0.9)) : '';
+          pin.style.setProperty('--hole', (-10 + 140 * hole).toFixed(2) + '%');
+          pin.style.visibility = p >= 1 ? 'hidden' : '';
+          pin.style.opacity = '';
+          about?.style.setProperty('--reveal', String(span(p, 0.47, 0.55)));
+          about?.style.setProperty('--handoff', String(1 - (1 - span(p, 0.5, 0.95)) ** 2));
+        } else {
+          // No 3D About (no GPU): it follows normally, so the hero just fades as it leaves.
+          halo.style.transform = ex ? `scale(${1 + 1.4 * ex})` : '';
+          halo.style.opacity = stage.style.opacity = '';
+          pin.style.removeProperty('--hole');
+          pin.style.visibility = '';
+          pin.style.opacity = p > 0.8 ? String(1 - span(p, 0.8, 1)) : '';
+        }
+      };
+      st = ScrollTrigger.create({ trigger: root, start: 'top top', end: 'bottom bottom', onUpdate: (self) => apply(self.progress), onRefresh: (self) => apply(self.progress) });
+    }
+
+    /* ---------- the cube: its code (and three.js's WebGL build) loads only here, after first paint ---------- */
+    const mount = () => import('../scripts/gl/onyxRiddle').then(({ mountOnyxRiddle }) => {
+      if (disposed) return;
+      cube = mountOnyxRiddle(stage, {
+        words,
+        background: 'transparent',
+        grid: '2',
+        font: { fontFamily: 'Inter Variable', fontWeight: 800, fontStyle: 'normal' },
+        scale: 74,
+        twist: -3,
+        speed: SPEED,
+        parallax: 10,
+        drag: !matchMedia('(hover: none)').matches, // touch: scrolling wins over spinning
+        placement: { x: 0, y: -3, angle: 0, tilt: 0 },
+        onEvent,
+        ...look(),
+      });
+      if (cube) { root.classList.add('has-cube'); st?.refresh(); }
+    });
+    // First visit: the cube spins in once the preloader's glass has lifted, not underneath it.
+    const pre = document.querySelector('.preloader');
+    const waiting = !!pre && !pre.classList.contains('is-done');
+    if (waiting) document.addEventListener('av:loaded', mount, { once: true });
+    else mount();
+
+    return () => {
+      disposed = true;
+      document.removeEventListener('av:loaded', mount);
+      mo.disconnect();
+      st?.kill();
+      soundBtn.removeEventListener('click', onSound);
+      faceEls.forEach((el) => { el.removeEventListener('pointerenter', onEnter); el.removeEventListener('pointerleave', onLeaveWord); });
+      [pin, stage, word, halo, ...outEls].forEach((el) => { el.style.removeProperty('opacity'); el.style.removeProperty('transform'); });
+      pin.style.removeProperty('--hole'); pin.style.removeProperty('visibility');
+      const about = document.querySelector<HTMLElement>('[data-section="about-reveal"]');
+      if (about) { delete about.dataset.toneStart; about.style.removeProperty('--handoff'); about.style.removeProperty('--reveal'); }
+      root.classList.remove('is-busy', 'has-cube');
+      cube?.dispose();
+      cube = null;
+    };
+  });
+</script>
+
+<style>
+  /* The section is the scroll track; the pin holds everything on screen while the cube flies apart. */
+  .hcube { position: relative; height: 100svh; min-height: 640px; color: var(--c-ink); }
+  /* Hand-over: the hero sits above About, which is pulled up under the hero's last screen and stays
+     see-through (--handoff) until the cube has burst; then the hero's backdrop dissolves into it. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .hcube { height: 170vh; z-index: 2; }
+    :global(html.js .hcube ~ [data-section="about-reveal"]:not(.is-flat)) { margin-top: -100vh; margin-top: -100svh; opacity: var(--reveal, 0); }
+  }
+  .hcube__pin { position: sticky; top: 0; height: 100svh; min-height: 640px; overflow: hidden; }
+  .hcube__pin::before {
+    content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(90% 70% at 50% 60%, var(--c-panel), var(--c-bg) 70%);
+    /* the hand-over opens a soft-edged hole from the core (--hole runs from -10% to 130%) */
+    --m: radial-gradient(circle at 50% 50%, transparent var(--hole, -10%), #000 calc(var(--hole, -10%) + 9%));
+    -webkit-mask-image: var(--m); mask-image: var(--m);
+  }
+
+  /* The wordmark: huge, outlined, faint, behind the transparent canvas, with lime running round it. */
+  .hcube__word {
+    position: absolute; z-index: 0; top: 50%; left: 50%; translate: -50% -50%; width: 94vw; height: auto; overflow: visible;
+    color: var(--c-ink); pointer-events: none; user-select: none;
+    animation: hcube-word 1.6s var(--ease-out-expo) backwards;
+  }
+  .hcube__word text { font-family: var(--f-display); font-weight: 800; font-size: 178px; letter-spacing: -0.04em; }
+  .hcube__word-base { fill: url(#hcube-fill); stroke: color-mix(in srgb, var(--c-ink) 11%, transparent); stroke-width: 1.2; }
+  /* Two dashed copies of the outline in lime; moving the dash offset sends the light round every letter.
+     The offsets step by exactly one dash period (300), so the loop has no seam. */
+  .hcube__word-run {
+    fill: none; stroke: var(--c-accent); stroke-width: 1.6; stroke-linecap: round;
+    stroke-dasharray: 46 254; stroke-dashoffset: 0;
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c-accent) 80%, transparent));
+    animation: hcube-run 6s linear infinite;
+  }
+  .hcube__word-run--b { stroke-dasharray: 14 286; stroke-width: 1.2; opacity: 0.7; animation-duration: 9s; animation-direction: reverse; }
+  :global([data-theme='light']) .hcube__word-run { stroke: color-mix(in srgb, var(--c-accent) 70%, var(--c-accent-ink)); }
+  @keyframes hcube-run { to { stroke-dashoffset: -300; } }
+  @keyframes hcube-word { from { opacity: 0; scale: 1.04; } }
+
+  /* A soft lime bloom behind the cube; it breathes with the glow inside. */
+  /* Same size and place as the glow behind About's headline, so one becomes the other at the hand-over. */
+  .hcube__halo { position: absolute; z-index: 0; left: 50%; top: 50%; width: min(46vw, 620px); aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
+  .hcube__halo::before {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--c-accent) 28%, transparent), transparent 62%);
+    filter: blur(20px); opacity: 0; transition: opacity 1.2s ease;
+  }
+  .hcube.has-cube .hcube__halo::before { opacity: 1; animation: hcube-breathe 5s ease-in-out infinite; }
+  @keyframes hcube-breathe { 50% { scale: 1.08; opacity: 0.7; } }
+
+  .hcube__stage { position: absolute; z-index: 1; inset: 0; cursor: grab; touch-action: pan-y; }
+  .hcube__stage:active { cursor: grabbing; }
+  /* The cube fills the hero, so on phones it must not swallow the page's vertical scroll. */
+  @media (hover: none) { :global(.hcube__stage canvas) { touch-action: pan-y !important; } .hcube__stage { cursor: default; } }
+
+  /* Fade-up entrances. */
+  .hcube-in { animation: hcube-in 0.9s var(--ease-out-expo) var(--d, 0s) backwards; }
+  @keyframes hcube-in { from { opacity: 0; translate: 0 10px; } }
+
+  /* ---------- headline: one line each side of the cube, above its middle ---------- */
+  .hcube__head { position: static; font-size: clamp(2.2rem, 4.2vw, 4.6rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; text-transform: uppercase; }
+  .hcube__line { position: absolute; z-index: 3; top: 24%; white-space: nowrap; }
+  .hcube__line--l { left: calc(var(--gutter) * 2); }
+  .hcube__line--r { right: calc(var(--gutter) * 2 + 56px); text-align: right; } /* clears the chapter rail */
+
+  /* ---------- intro: centred under the cube ---------- */
+  .hcube__intro {
+    position: absolute; z-index: 3; left: 50%; top: 73%; translate: -50% 0; width: min(560px, calc(100% - var(--gutter) * 4));
+    text-align: center; font-size: var(--fs-body); line-height: 1.5; color: var(--c-text); text-wrap: balance;
+  }
+
+  /* ---------- bottom: Build · Run · Grow ---------- */
+  .hcube__motto {
+    position: absolute; z-index: 3; left: 0; right: 0; bottom: 36px;
+    /* BUILD left, RUN on the page's centre line, GROW right; a dot halfway between each */
+    display: grid; grid-template-columns: 1fr 1fr auto 1fr 1fr; align-items: center;
+    font-size: clamp(1.6rem, 2.6vw, 2.6rem); font-weight: 800; line-height: 1; letter-spacing: -0.03em; text-transform: uppercase;
+    color: color-mix(in srgb, var(--c-ink) 32%, transparent); /* dimmed: a quiet sign-off, not a headline */
+  }
+  .hcube__step { display: inline-block; animation: step-in 0.7s ease-out calc(1s + var(--i) * 0.18s) backwards; }
+  @keyframes step-in { from { opacity: 0; translate: 0 10px; color: var(--c-accent-ink); } 60% { color: var(--c-accent-ink); } }
+  /* the last word keeps a lime underline */
+  .hcube__step:last-child { position: relative; }
+  .hcube__step:last-child::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: -8px; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--c-accent) 45%, transparent);
+    transform-origin: left; animation: step-line 0.8s var(--ease-out-expo) 1.7s both;
+  }
+  @keyframes step-line { from { transform: scaleX(0); } }
+  .hcube__step:first-child { justify-self: start; margin-left: calc(var(--gutter) * 2); }
+  .hcube__step:last-child { justify-self: end; margin-right: calc(var(--gutter) * 2 + 56px); } /* clears the chapter rail */
+  .hcube__dot { justify-self: center; width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--c-accent) 50%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-accent) 12%, transparent); }
+
+  /* Busy cube: the border light brightens and a fast third streak joins while it scrambles. */
+  .hcube__word-run { transition: stroke-width 0.6s ease, opacity 0.6s ease; }
+  .hcube__word-run--c { stroke-dasharray: 90 210; stroke-width: 2.2; opacity: 0; animation-duration: 2.4s; transition: opacity 0.8s ease; }
+  .hcube.is-busy .hcube__word-run { stroke-width: 2.1; }
+  .hcube.is-busy .hcube__word-run--b { opacity: 1; }
+  .hcube.is-busy .hcube__word-run--c { opacity: 0.9; }
+
+  /* Hover a word (or a headline line) to turn the cube to its side; the word lights up. */
+  .hcube__step, .hcube__line { transition: color 0.35s ease; }
+  @media (hover: hover) {
+    [data-face] { cursor: default; }
+    .hcube__step.is-focus, .hcube__line.is-focus { color: var(--c-accent-ink); }
+  }
+
+  /* Sound toggle, under the intro. */
+  .hcube__sound {
+    position: absolute; z-index: 3; left: 50%; top: calc(73% + 72px); translate: -50% 0;
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--c-line); background: transparent; color: var(--c-text); cursor: pointer;
+    font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+    transition: color 0.25s, border-color 0.25s;
+  }
+  .hcube__sound:hover { color: var(--c-ink); border-color: var(--c-ink); }
+  .hcube__sound i { display: inline-flex; gap: 2px; align-items: flex-end; height: 10px; }
+  .hcube__sound i b { width: 2px; height: 3px; background: currentColor; border-radius: 1px; }
+  .hcube__sound[aria-pressed='true'] { color: var(--c-accent-ink); border-color: color-mix(in srgb, var(--c-accent) 50%, transparent); }
+  .hcube__sound[aria-pressed='true'] i b { animation: eq 0.9s ease-in-out infinite alternate; }
+  .hcube__sound[aria-pressed='true'] i b:nth-child(2) { animation-delay: -0.3s; }
+  .hcube__sound[aria-pressed='true'] i b:nth-child(3) { animation-delay: -0.6s; }
+  @keyframes eq { to { height: 10px; } }
+  .hcube:not(.has-cube) .hcube__sound { display: none; }
+  .hcube a:focus-visible, .hcube button:focus-visible { outline: 2px solid var(--c-accent-ink); outline-offset: 3px; }
+
+  /* First visit: hold every entrance until the preloader's glass has lifted. */
+  :global(.preloader:not(.is-done)) ~ .hcube :is(.hcube-in, .hcube__word, .hcube__step, .hcube__step::after) { animation-play-state: paused; }
+
+  /* ---------- tall frames and phones ---------- */
+  @media (max-aspect-ratio: 1/1) {
+    .hcube__word { width: 110vw; top: 44%; }
+  }
+  @media (max-width: 860px) {
+    .hcube__word { width: 96vw; top: 46%; }
+    .hcube__head { font-size: clamp(1.9rem, 8.5vw, 3rem); }
+    .hcube__line { top: 140px; }
+    .hcube__line--l { left: var(--gutter); }
+    .hcube__line--r { top: calc(140px + 1em); right: var(--gutter); }
+    .hcube__intro { top: auto; bottom: 110px; }
+    .hcube__sound { display: none; }
+    .hcube__motto { bottom: 28px; font-size: 1.5rem; }
+    .hcube__step:first-child { margin-left: var(--gutter); }
+    .hcube__step:last-child { margin-right: calc(var(--gutter) + 12px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hcube__word, .hcube-in, .hcube__step, .hcube__step::after, .hcube__word-run, .hcube.has-cube .hcube__halo::before, .hcube__sound i b { animation: none !important; }
+  }
+</style>
