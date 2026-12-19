@@ -178,4 +178,7 @@ const current = links.find(isActive)?.label ?? 'Menu';
   @media (max-width: 520px) {
     .morph__here { display: none; }
   }
+
+  /* Phones and tablets: larger menu numbers and footer. */
+  @media (max-width: 1180px) { .morph__num { font-size: 0.95rem; } .morph__foot { font-size: 0.85rem; } }
 </style>

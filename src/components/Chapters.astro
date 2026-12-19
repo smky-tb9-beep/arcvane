@@ -129,4 +129,12 @@ const chapters = [
     .chapters__link { padding-block: 6px; }
   }
   @media (prefers-reduced-motion: reduce) { .nextup__btn { animation: none; } }
+
+  /* Phones and tablets: the rail and the next-up card read larger. */
+  @media (max-width: 1180px) {
+    .chapters { font-size: 12.5px; }
+    .nextup__kicker { font-size: 12px; }
+    .nextup__title { font-size: 1.08rem; }
+    .nextup__hook { font-size: 0.92rem; }
+  }
 </style>

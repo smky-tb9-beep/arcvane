@@ -91,3 +91,12 @@ html { background-color: var(--c-bg); transition: background-color 0.9s cubic-be
 html[data-backdrop='deep'] { background-color: var(--tone-deep-bg); }
 html[data-backdrop='ink'] { background-color: var(--tone-ink-bg); }
 html.theme-vt { transition: none; }
+
+/* Phones and tablets: larger reading sizes. Laptops are read from further away at a lower density, so the
+   desktop sizes look right there but small in the hand. */
+@media (max-width: 1180px) {
+  :root { --fs-body: 1.1875rem; --fs-small: 1rem; --fs-h3: clamp(1.85rem, 3.6vw, 2.5rem); }
+}
+@media (max-width: 760px) {
+  :root { --fs-body: 1.125rem; --fs-small: 0.9375rem; --fs-h3: clamp(1.7rem, 6.8vw, 2.1rem); }
+}

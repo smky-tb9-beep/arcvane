@@ -275,11 +275,11 @@ const grid = work.slice(0, 6);
     .about.is-3d .about__stage { --hl: min(38px, 8.4vw); }
     .about.is-3d .about__hl--1 span { margin-right: 0; }
     .about.is-3d .about__hl--2 span { margin-left: 0; }
-    .about.is-3d .about__cap { font-size: 11px; width: 22em; }
+    .about.is-3d .about__cap { font-size: 13px; width: 21em; }
     .about.is-3d .about__kicker { top: calc(37.5% - 30px); }
     .about.is-3d .about__lede, .about.is-3d .about__tags { display: none; }
     .about.is-3d .about__foot { grid-template-columns: 1fr; justify-items: center; bottom: 18px; }
-    .about.is-3d .about__name { font-size: 9px; padding: 4px 8px; left: 6px; bottom: 6px; }
+    .about.is-3d .about__name { font-size: 11px; padding: 4px 9px; left: 6px; bottom: 6px; }
   }
   /* Cards stay hidden until the 3D layout has placed them, so they never jump (and count as layout shift). */
   .about.is-3d:not(.is-placed) .about__grid { visibility: hidden; }
@@ -329,4 +329,10 @@ const grid = work.slice(0, 6);
 
   .about.is-3d .about__foot { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(20px, 3vh, 36px); margin: 0; z-index: 3; }
   .about.is-3d .about__lede { font-size: var(--fs-small); max-width: 40ch; }
+
+  @media (min-width: 761px) and (max-width: 1180px) { .about.is-3d .about__cap { font-size: 13px; } .about.is-3d .about__name { font-size: 13px; } }
+
+  /* Phones: the 3D layout's caption and name tags (placed last so they win over the desktop clamp above). */
+  @media (max-width: 760px) { .about.is-3d .about__cap { font-size: 14px; } .about.is-3d .about__name { font-size: 13px; } }
+  @media (min-width: 761px) and (max-width: 1180px) { .about.is-3d .about__cap { font-size: 15px; } .about.is-3d .about__name { font-size: 13px; } }
 </style>

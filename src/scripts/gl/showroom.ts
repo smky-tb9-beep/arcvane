@@ -12,7 +12,7 @@ import { themeColor } from './themeColor';
 
 export type Kind = 'monitor' | 'desktop' | 'laptop' | 'tablet' | 'phone' | 'tv' | 'watch';
 /** `full` / `mobileFull`: whole-page captures the hero screen scrolls through on hover. */
-export type Item = { set: Kind[]; shots: string[]; mobile: string; full: string; mobileFull: string; title: string };
+export type Item = { set: Kind[]; shots: string[]; mobile: string; full: string; mobileFull: string; title: string; thumb?: string; mobileThumb?: string };
 export type Showroom = {
   /** Scroll time in timeline units: set i is centre stage around i + 0.5; the finale line-up runs after n. */
   setTime(t: number): void;
@@ -170,10 +170,42 @@ export async function createShowroom(canvas: HTMLCanvasElement, tier: Exclude<Ti
     // Screen: two image samplers mixed by a uniform, glowing under a glossy clear coat so it still catches reflections.
     // The crop is one uv transform shared by all of a screen's images (they share an aspect).
     const loader = new TextureLoader();
-    const makeScreen = (parent: Group, w: number, h: number, r: number, x: number, y: number, z: number, srcs: string[], onFirst?: (t: Texture) => void, still?: Texture): Screen => {
+    // Loading order: a small thumbnail for every screen first (so no screen is ever blank when it comes on stage),
+    // then each project's first full screenshot in stage order, then the rest, then the whole-page captures.
+    // A few at a time, so the first projects are not stuck behind every image on the page.
+    let disposed = false, inflight = 0, curStage = 0, curTitle = '';
+    const pending: { p: number; src: string; cb: (t: Texture) => void }[] = [];
+    const pump = () => {
+      pending.sort((x, y) => x.p - y.p);
+      while (inflight < 4 && pending.length) {
+        const job = pending.shift()!;
+        inflight++;
+        const done = () => { inflight--; pump(); };
+        loader.load(job.src, (tex) => { if (disposed) tex.dispose(); else job.cb(keepT(tex)); done(); }, undefined, done);
+      }
+    };
+    let pumpQueued = false;
+    const enqueue = (src: string, p: number, cb: (t: Texture) => void) => {
+      if (!src) return;
+      pending.push({ src, p, cb });
+      if (!pumpQueued) { pumpQueued = true; queueMicrotask(() => { pumpQueued = false; pump(); }); }
+    };
+    // Until its thumbnail arrives, a screen shows the project's name on a dark panel rather than nothing.
+    const placeholder = (aspect: number, title: string) => canvasTex(512, Math.round(Math.min(1024, Math.max(220, 512 / aspect))), (g) => {
+      const { width: w, height: h } = g.canvas;
+      const grad = g.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#1c1e22'); grad.addColorStop(1, '#0f1012');
+      g.fillStyle = grad; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(156,255,51,0.85)'; g.fillRect(w / 2 - 18, h / 2 + 26, 36, 3);
+      g.fillStyle = 'rgba(245,245,243,0.82)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `600 ${Math.round(Math.min(44, w / Math.max(6, title.length) * 1.5))}px Inter, system-ui, sans-serif`;
+      g.fillText(title, w / 2, h / 2 - 6);
+    });
+    const makeScreen = (parent: Group, w: number, h: number, r: number, x: number, y: number, z: number, srcs: string[], onFirst?: (t: Texture) => void, still?: Texture, thumb?: string): Screen => {
       const rep = uniform(new Vector2(1, 1)), off = uniform(new Vector2(0, 0));
       const cuv = uv().mul(rep).add(off);
-      const a = texture(still ?? black, cuv), b = texture(still ?? black, cuv), f = uniform(0), reveal = uniform(1), flash = uniform(0);
+      const first = still ?? (srcs.length ? placeholder(w / h, curTitle) : black);
+      const a = texture(first, cuv), b = texture(first, cuv), f = uniform(0), reveal = uniform(1), flash = uniform(0);
       const trep = uniform(1), toff = uniform(0), tmix = uniform(0);
       const tall = texture(black, vec2(uv().x, uv().y.mul(trep).add(toff)));
       const m = keepM(new MeshPhysicalNodeMaterial({ color: new Color('#000000'), roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.03 }));
@@ -184,25 +216,33 @@ export async function createShowroom(canvas: HTMLCanvasElement, tier: Exclude<Ti
       const mesh = add(parent, plane(w, h, r), m, x, y, z);
       const aspect = w / h;
       const scr: Screen = { a, b, f, reveal, flash, texs: [], idx: 0, clock: 0, fading: -1, mesh, aspect, tall: { t: tall, rep: trep, off: toff, mix: tmix, ready: false, pos: 0, target: 0 } };
-      srcs.forEach((src, k) => loader.load(src, (tex) => {
-        keepT(tex);
-        tex.colorSpace = SRGBColorSpace;
-        tex.anisotropy = 8;
-        scr.texs[k] = tex;
-        if (k !== 0) return;
-        // cover-fit, anchored to the top of the page
+      const stage = curStage;
+      let gotFull = false, coloured = false;
+      // cover-fit, anchored to the top of the page
+      const fit = (tex: Texture) => {
         const { width, height } = tex.image as { width: number; height: number };
         const ia = width / height;
         if (ia > aspect) { rep.value.set(aspect / ia, 1); off.value.set((1 - aspect / ia) / 2, 0); }
         else { rep.value.set(1, ia / aspect); off.value.set(0, 1 - ia / aspect); }
-        a.value = tex; b.value = tex;
-        onFirst?.(tex);
+      };
+      const prep = (tex: Texture) => { tex.colorSpace = SRGBColorSpace; tex.anisotropy = 8; return tex; };
+      if (thumb && srcs.length) enqueue(thumb, stage * 0.01, (tex) => {
+        if (gotFull) return;
+        prep(tex); fit(tex); a.value = tex; b.value = tex;
+        if (!coloured) { coloured = true; onFirst?.(tex); }
+      });
+      srcs.forEach((src, k) => enqueue(src, (k === 0 ? 1 : 2) + stage * 0.01, (tex) => {
+        prep(tex);
+        scr.texs[k] = tex;
+        if (k !== 0) return;
+        gotFull = true;
+        fit(tex); a.value = tex; b.value = tex;
+        if (!coloured) { coloured = true; onFirst?.(tex); }
       }));
       return scr;
     };
     // Whole-page capture for hover scrolling: full width, a screen-height window that slides down the page.
-    const attachTall = (scr: Screen, src: string) => loader.load(src, (tex) => {
-      keepT(tex);
+    const attachTall = (scr: Screen, src: string) => enqueue(src, 3 + curStage * 0.01, (tex) => {
       tex.colorSpace = SRGBColorSpace;
       tex.anisotropy = 8;
       const { width, height } = tex.image as { width: number; height: number };
@@ -276,11 +316,11 @@ export async function createShowroom(canvas: HTMLCanvasElement, tier: Exclude<Ti
     const crownGeo = keepG(new CylinderGeometry(0.035, 0.035, 0.06, 24));
 
     // ---- device models, each in its own units
-    const monitor = (g: Group, srcs: string[], onFirst?: (t: Texture) => void) => {
+    const monitor = (g: Group, srcs: string[], onFirst?: (t: Texture) => void, thumb?: string) => {
       const W = 4.3, H = 2.62, T = 0.1;
       add(g, slab(W, H, T, 0.08), alu);
       add(g, plane(W - 0.02, H - 0.02, 0.07), glass, 0, 0, T / 2 + 0.001);
-      const screen = makeScreen(g, 4.12, 2.44, 0.02, 0, 0, T / 2 + 0.002, srcs, onFirst);
+      const screen = makeScreen(g, 4.12, 2.44, 0.02, 0, 0, T / 2 + 0.002, srcs, onFirst, undefined, thumb);
       const neck = add(g, slab(1.05, 2.1, 0.07, 0.03), alu, 0, -1.3, -0.52); neck.rotation.x = 0.3;
       add(g, slab(1.7, 1.35, 0.06, 0.2), alu, 0, -2.3, -0.42, -Math.PI / 2);
       return screen;
@@ -288,9 +328,9 @@ export async function createShowroom(canvas: HTMLCanvasElement, tier: Exclude<Ti
     type Built = { inner: Group; lid?: Group; screen?: Screen; recolor?: () => void; extras?: Extra[] };
     const build = (kind: Kind, item: Item, color: Color, onFirst?: (t: Texture) => void): Built => {
       const g = new Group();
-      if (kind === 'monitor') return { inner: g, screen: monitor(g, item.shots, onFirst) };
+      if (kind === 'monitor') return { inner: g, screen: monitor(g, item.shots, onFirst, item.thumb) };
       if (kind === 'desktop') {
-        const screen = monitor(g, item.shots, onFirst);
+        const screen = monitor(g, item.shots, onFirst, item.thumb);
         // keyboard and mouse on the desk in front of the stand
         const kb = new Group(); kb.position.set(-0.25, -2.3, 1.35); g.add(kb);
         add(kb, slab(2.5, 0.9, 0.05, 0.06), alu, 0, 0, 0, -Math.PI / 2);
@@ -311,14 +351,14 @@ export async function createShowroom(canvas: HTMLCanvasElement, tier: Exclude<Ti
         const lid = new Group(); lid.position.set(0, T / 2, -D / 2 + 0.02); g.add(lid);
         add(lid, slab(W, LH, LT, 0.12), alu, 0, LH / 2, LT / 2);
         add(lid, plane(W - 0.03, LH - 0.03, 0.11), glass, 0, LH / 2, LT + 0.001);
-        const screen = makeScreen(lid, 2.9, 1.81, 0.03, 0, LH / 2 + 0.05, LT + 0.002, item.shots, onFirst);
+        const screen = makeScreen(lid, 2.9, 1.81, 0.03, 0, LH / 2 + 0.05, LT + 0.002, item.shots, onFirst, undefined, item.thumb);
         return { inner: g, lid, screen };
       }
       if (kind === 'tv') {
         const W = 5.8, H = 3.3, T = 0.07;
         add(g, slab(W, H, T, 0.05), graphite);
         add(g, plane(W - 0.02, H - 0.02, 0.045), glass, 0, 0, T / 2 + 0.001);
-        const screen = makeScreen(g, W - 0.1, H - 0.1, 0.01, 0, 0, T / 2 + 0.002, item.shots, onFirst);
+        const screen = makeScreen(g, W - 0.1, H - 0.1, 0.01, 0, 0, T / 2 + 0.002, item.shots, onFirst, undefined, item.thumb);
         for (const sx of [-1, 1]) {
           add(g, slab(0.09, 0.32, 0.06, 0.03), graphite, sx * 2.3, -H / 2 - 0.14, -0.02);
           add(g, slab(0.75, 0.5, 0.05, 0.1), graphite, sx * 2.3, -H / 2 - 0.3, 0.05, -Math.PI / 2);
@@ -344,7 +384,7 @@ export async function createShowroom(canvas: HTMLCanvasElement, tier: Exclude<Ti
       add(g, slab(W, H, T, R), titanium);
       add(g, plane(W - 0.02, H - 0.02, R - 0.01), glass, 0, 0, T / 2 + 0.001);
       const sw = W - (phone ? 0.08 : 0.14), sh = H - (phone ? 0.08 : 0.14);
-      const screen = makeScreen(g, sw, sh, phone ? 0.13 : 0.06, 0, 0, T / 2 + 0.002, item.mobile ? [item.mobile] : item.shots.slice(0, 1), onFirst);
+      const screen = makeScreen(g, sw, sh, phone ? 0.13 : 0.06, 0, 0, T / 2 + 0.002, item.mobile ? [item.mobile] : item.shots.slice(0, 1), onFirst, undefined, item.mobile ? item.mobileThumb : item.thumb);
       if (phone) add(g, plane(0.27, 0.075, 0.037), glass, 0, H / 2 - 0.12, T / 2 + 0.004);
       return { inner: g, screen };
     };
@@ -356,6 +396,7 @@ export async function createShowroom(canvas: HTMLCanvasElement, tier: Exclude<Ti
     const HERO_STYLE: Record<Exclude<Kind, 'laptop'>, keyof typeof STYLES> = { desktop: 'drop', phone: 'spin', tablet: 'flip', tv: 'power', monitor: 'rise', watch: 'spin' };
     let laptops = 0;
     const stages: Stage[] = items.map((item, i) => {
+      curStage = i; curTitle = item.title;
       const outer = new Group(); scene.add(outer);
       const hero = item.set[0];
       // laptops alternate between two entrances so no two sets move alike
@@ -396,7 +437,7 @@ export async function createShowroom(canvas: HTMLCanvasElement, tier: Exclude<Ti
     const layout = () => stages.forEach((st) => {
       const [hero, ...comps] = st.parts;
       // Portrait (phones): the set is centred under the project text and may use most of the width.
-      let s = (portrait ? Math.min((visH * 0.34) / hero.size.y, (visW * 0.62) / hero.size.x) : Math.min((visH * 0.56) / hero.size.y, (visW * 0.36) / hero.size.x)) * (hero.lid ? 0.78 : 1);
+      let s = (portrait ? Math.min((visH * 0.31) / hero.size.y, (visW * 0.62) / hero.size.x) : Math.min((visH * 0.56) / hero.size.y, (visW * 0.36) / hero.size.x)) * (hero.lid ? 0.78 : 1);
       const measure = () => {
         const hw = hero.size.x * s, hh = hero.size.y * s;
         const cs = comps.map((c) => (hh * (COMPANION[c.kind]?.h ?? 0.5)) / c.size.y);
@@ -536,7 +577,7 @@ export async function createShowroom(canvas: HTMLCanvasElement, tier: Exclude<Ti
         pointer.sx = MathUtils.damp(pointer.sx, pointer.x, 3, dt);
         pointer.sy = MathUtils.damp(pointer.sy, pointer.y, 3, dt);
         F = smooth((cur - n - 0.1) / 0.7); // finale: every stage gathers into one line-up
-        const ax = portrait ? 0 : visW * 0.16, ay = portrait ? -visH * 0.13 : -visH * 0.03, slot = (visW * 0.92) / n;
+        const ax = portrait ? 0 : visW * 0.16, ay = portrait ? -visH * 0.17 : -visH * 0.03, slot = (visW * 0.92) / n;
         floor.position.set(MathUtils.lerp(ax, 0, F), ay - visH * (portrait ? 0.2 : 0.31), 0);
         reflection.target.position.copy(floor.position);
         stages.forEach((d, i) => {
@@ -602,6 +643,7 @@ export async function createShowroom(canvas: HTMLCanvasElement, tier: Exclude<Ti
       },
       resize,
       dispose() {
+        disposed = true; pending.length = 0;
         envRT.dispose();
         geos.forEach((g) => g.dispose()); mats.forEach((m) => m.dispose()); texs.forEach((t) => t.dispose());
         gl.dispose();

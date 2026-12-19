@@ -55,7 +55,7 @@ export function initServiceDial(root: ParentNode = document): () => void {
       const dir = i > current ? 1 : -1;
       current = i;
       majors.forEach((t, k) => t.classList.toggle('is-on', k <= i));
-      labels.forEach((t, k) => t.classList.toggle('is-on', k === i));
+      labels.forEach((t, k) => { t.classList.toggle('is-on', k === i); t.classList.toggle('is-near', Math.abs(k - i) === 1 || Math.abs(k - i) === n - 1); });
       items.forEach((el) => el.classList.toggle('is-active', el === items[i]));
       const next = items[i];
       if (instant) {
@@ -222,7 +222,7 @@ export function initServiceDial(root: ParentNode = document): () => void {
       sec.classList.remove('is-dial');
       panel.classList.remove('tone-ink');
       majors.forEach((t) => t.classList.remove('is-on'));
-      labels.forEach((t) => t.classList.remove('is-on'));
+      labels.forEach((t) => t.classList.remove('is-on', 'is-near'));
       if (wheel) gsap.set(wheel, { clearProps: 'transform' });
       items.forEach((el) => el.classList.remove('is-active'));
       gsap.set([...items, ...items.flatMap((el) => [...parts(el), ...notes(el), ...el.querySelectorAll<SVGPathElement>('.svc__icon path')]), panel, dial, arc], { clearProps: 'all' });

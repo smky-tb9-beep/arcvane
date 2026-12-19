@@ -1,5 +1,6 @@
 ---
 import { BRAND, WORDMARK, MOTTO } from '../lib/seo';
+import { withBase } from '../lib/url';
 
 // Hero, cube version. Built from OriginKit's hero-90 ("Vanta Hero"): a self-solving puzzle cube
 // (scripts/gl/onyxRiddle.ts) in front of a faint giant wordmark with lime running round its letters,
@@ -33,12 +34,16 @@ const FACE_FOR = ['top', 'right', 'bottom'];
     </svg>
     <div class="hcube__halo" aria-hidden="true" data-hcube-halo></div>
 
+    <!-- A still of the solved cube, there from the first paint: it holds the place while the 3D code loads,
+         and stays if the device can't run WebGL (or loses it), so the hero is never empty. -->
+    <img class="hcube__poster" src={withBase('/hero/cube-poster.webp')} srcset={`${withBase('/hero/cube-poster-600.webp')} 600w, ${withBase('/hero/cube-poster.webp')} 900w`} sizes="min(100vw, 100svh)" width="900" height="900" alt="" aria-hidden="true" fetchpriority="high" decoding="async" data-hcube-poster />
+
     <div
       class="hcube__stage"
       data-hcube-stage
       data-words={WORDS.join(',')}
       role="img"
-      aria-label={`A black puzzle cube spelling ${WORDS.join(', ')} that scrambles and solves itself. Drag a piece to pull it out; drag around the cube to spin it.`}
+      aria-label={`A black puzzle cube spelling ${WORDS.join(', ')} that scrambles and solves itself. Drag to spin it; press and hold a piece, then drag, to pull it out.`}
     ></div>
 
     <h1 class="hcube__head">
@@ -115,6 +120,7 @@ const FACE_FOR = ['top', 'right', 'bottom'];
     const stage = root.querySelector<HTMLElement>('[data-hcube-stage]')!;
     const word = root.querySelector<SVGElement>('[data-hcube-word]')!;
     const halo = root.querySelector<HTMLElement>('[data-hcube-halo]')!;
+    const poster = root.querySelector<HTMLElement>('[data-hcube-poster]')!;
     const soundBtn = root.querySelector<HTMLButtonElement>('[data-sound]')!;
     const soundLabel = root.querySelector<HTMLElement>('[data-sound-label]')!;
     const words = (stage.dataset.words || 'ARC*').split(',');
@@ -183,6 +189,11 @@ const FACE_FOR = ['top', 'right', 'bottom'];
         const ex = easeInOut(span(p, 0.02, 0.5));
         const fly = span(p, 0.4, 0.76);
         cube?.set({ explode: ex, fly: fly * fly });
+        if (!root.classList.contains('has-cube')) {
+          // no live cube: the still swells and fades as the hero leaves
+          poster.style.transform = p ? `scale(${1 + 0.35 * ex})` : '';
+          poster.style.opacity = p ? String(1 - span(p, 0.1, 0.55)) : '';
+        }
         const out = span(p, 0, 0.25);
         outEls.forEach((el) => {
           const k = el.dataset.out;
@@ -219,7 +230,16 @@ const FACE_FOR = ['top', 'right', 'bottom'];
     }
 
     /* ---------- the cube: its code (and three.js's WebGL build) loads only here, after first paint ---------- */
-    const mount = () => import('../scripts/gl/onyxRiddle').then(({ mountOnyxRiddle }) => {
+    let mounted = false;
+    let lostCanvas: HTMLCanvasElement | null = null;
+    const onLost = () => { root.classList.remove('has-cube'); }; // GPU dropped the context: the still comes back
+    const load = (tries = 2): Promise<typeof import('../scripts/gl/onyxRiddle')> =>
+      // a flaky network (or a stale tab after a redeploy) can fail the chunk once; try again before giving up
+      import('../scripts/gl/onyxRiddle').catch((err) => (tries > 1 ? new Promise((r) => setTimeout(r, 1200)).then(() => load(tries - 1)) : Promise.reject(err)));
+    const mount = () => {
+      if (mounted || disposed) return;
+      mounted = true;
+      load().then(({ mountOnyxRiddle }) => {
       if (disposed) return;
       cube = mountOnyxRiddle(stage, {
         words,
@@ -233,19 +253,38 @@ const FACE_FOR = ['top', 'right', 'bottom'];
         drag: !matchMedia('(hover: none)').matches, // touch: scrolling wins over spinning
         placement: { x: 0, y: -3, angle: 0, tilt: 0 },
         onEvent,
+        instant: true, // no spin-in: it replaces the still of itself in the same pose
         ...look(),
       });
-      if (cube) { root.classList.add('has-cube'); st?.refresh(); }
-    });
+      if (!cube) { root.classList.add('no-gl'); return; }
+      root.classList.add('has-cube');
+      poster.style.removeProperty('opacity'); poster.style.removeProperty('transform');
+      lostCanvas = stage.querySelector('canvas');
+      lostCanvas?.addEventListener('webglcontextlost', onLost);
+      st?.refresh();
+      }).catch((err) => { console.warn('[hero] cube unavailable, showing the still:', err); root.classList.add('no-gl'); });
+    };
     // First visit: the cube spins in once the preloader's glass has lifted, not underneath it.
+    // Never rely on the event alone: also start when the preloader is done or gone, and after 9 s at most.
     const pre = document.querySelector('.preloader');
-    const waiting = !!pre && !pre.classList.contains('is-done');
-    if (waiting) document.addEventListener('av:loaded', mount, { once: true });
-    else mount();
+    const waiting = !!pre && pre.isConnected && !pre.classList.contains('is-done');
+    let preMo: MutationObserver | null = null;
+    let fallback = 0;
+    if (waiting) {
+      document.addEventListener('av:loaded', mount, { once: true });
+      preMo = new MutationObserver(() => { if (!pre!.isConnected || pre!.classList.contains('is-done')) mount(); });
+      preMo.observe(pre!, { attributes: true, attributeFilter: ['class'] });
+      if (pre!.parentNode) preMo.observe(pre!.parentNode, { childList: true });
+      fallback = window.setTimeout(mount, 9000);
+    } else mount();
 
     return () => {
       disposed = true;
       document.removeEventListener('av:loaded', mount);
+      preMo?.disconnect();
+      clearTimeout(fallback);
+      lostCanvas?.removeEventListener('webglcontextlost', onLost);
+      poster.style.removeProperty('opacity'); poster.style.removeProperty('transform');
       mo.disconnect();
       st?.kill();
       soundBtn.removeEventListener('click', onSound);
@@ -254,7 +293,7 @@ const FACE_FOR = ['top', 'right', 'bottom'];
       pin.style.removeProperty('--hole'); pin.style.removeProperty('visibility');
       const about = document.querySelector<HTMLElement>('[data-section="about-reveal"]');
       if (about) { delete about.dataset.toneStart; about.style.removeProperty('--handoff'); about.style.removeProperty('--reveal'); }
-      root.classList.remove('is-busy', 'has-cube');
+      root.classList.remove('is-busy', 'has-cube', 'no-gl');
       cube?.dispose();
       cube = null;
     };
@@ -312,6 +351,16 @@ const FACE_FOR = ['top', 'right', 'bottom'];
   @keyframes hcube-breathe { 50% { scale: 1.08; opacity: 0.7; } }
 
   .hcube__stage { position: absolute; z-index: 1; inset: 0; cursor: grab; touch-action: pan-y; }
+  /* The still sits exactly where the live cube renders (its size follows the shorter side of the hero). */
+  .hcube__poster {
+    position: absolute; z-index: 1; left: 50%; top: 50%; translate: -50% -50%; width: min(100vw, max(100svh, 640px)); height: auto;
+    pointer-events: none; user-select: none; transition: opacity 0.7s ease;
+    animation: hcube-poster 1s var(--ease-out-expo) 0.2s backwards;
+  }
+  @keyframes hcube-poster { from { opacity: 0; scale: 0.94; } }
+  /* the live cube spins in over it, then the still steps aside */
+  .hcube.has-cube .hcube__poster { opacity: 0; transition-delay: 0.15s; }
+  :global(.preloader:not(.is-done)) ~ .hcube .hcube__poster { animation-play-state: paused; }
   .hcube__stage:active { cursor: grabbing; }
   /* The cube fills the hero, so on phones it must not swallow the page's vertical scroll. */
   @media (hover: none) { :global(.hcube__stage canvas) { touch-action: pan-y !important; } .hcube__stage { cursor: default; } }
@@ -409,4 +458,6 @@ const FACE_FOR = ['top', 'right', 'bottom'];
   @media (prefers-reduced-motion: reduce) {
     .hcube__word, .hcube-in, .hcube__step, .hcube__step::after, .hcube__word-run, .hcube.has-cube .hcube__halo::before, .hcube__sound i b { animation: none !important; }
   }
+
+  @media (max-width: 1180px) { .hcube__sound { font-size: 12.5px; padding: 8px 14px; } }
 </style>
