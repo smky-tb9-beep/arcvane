@@ -176,16 +176,32 @@ const labels = services.map((s, i) => ({ text: s.short, a: ((i / total) * 360).t
 
   /* Phones: the dial is a ring behind the text; the deliverables sit under the service, the hint at the bottom. */
   @media (max-width: 760px) {
-    /* A wheel wider than the screen: its sides run off the edges, so the top arc reads like a rotary dial. */
-    .is-dial .svc-panel { --dial: min(132vw, 72svh); }
-    .is-dial .svc-dial { top: 54%; }
-    .svc-dial__label { font-size: 24px; }
-    .svc-dial__label.is-on { font-size: 28px; }
-    .is-dial .svc__link { width: calc(100vw - 2 * var(--gutter) - 20px); gap: 12px; }
-    .is-dial .svc__name { font-size: clamp(1.7rem, 8vw, 2.3rem); }
-    .is-dial .svc__text { font-size: 0.95rem; line-height: 1.4; max-width: 30ch; }
+    /* Only the top arc of a wheel much wider than the screen shows, like a rotary dial: the current service
+       sits under the pointer with its neighbours either side, and the text gets the space below it. */
+    .is-dial .svc-panel { --dial: 170vw; --dial-top: clamp(84px, 12svh, 110px); }
+    .is-dial .svc-panel::before { background: linear-gradient(to bottom, transparent 0, var(--c-bg) calc(var(--dial-top) + var(--dial) * 0.3)); }
+    .is-dial .svc-dial {
+      top: calc(var(--dial-top) + var(--dial) * 0.5);
+      -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 19%, transparent 25%);
+      mask-image: linear-gradient(to bottom, #000 0, #000 19%, transparent 25%);
+    }
+    .svc-dial__label { font-size: 26px; }
+    .svc-dial__label.is-on { font-size: 32px; }
+    .is-dial .svc__item { align-items: flex-start; padding-top: calc(var(--dial-top) + var(--dial) * 0.26); }
+    .is-dial .svc__link { width: calc(100vw - 2 * var(--gutter) - 20px); gap: 10px; }
+    .is-dial .svc__name { font-size: clamp(1.6rem, 7.4vw, 2.2rem); line-height: 1.05; }
+    .is-dial .svc__text { font-size: 0.92rem; line-height: 1.4; max-width: 32ch; }
     .is-dial .svc__tags { position: static; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; max-width: none; }
     .is-dial .svc__tags li { text-align: center; font-size: 0.62rem; }
     .is-dial .svc-hint { left: 50%; translate: -50% 0; bottom: 22px; white-space: nowrap; }
+  }
+
+  /* Short phones (iPhone SE and similar): tighter arc, two deliverables, and the swipe hint makes way. */
+  @media (max-width: 760px) and (max-height: 640px) {
+    .is-dial .svc-panel { --dial: 160vw; --dial-top: 78px; }
+    .is-dial .svc__item { padding-top: calc(var(--dial-top) + var(--dial) * 0.245); }
+    .is-dial .svc__text { font-size: 0.86rem; }
+    .is-dial .svc__tags li:nth-child(n + 3) { display: none; }
+    .is-dial .svc-hint { display: none; }
   }
 </style>
