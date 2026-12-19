@@ -4,7 +4,7 @@ import { withBase } from '../lib/url';
 
 interface Props extends MetaInput { jsonLd?: object[] }
 const { jsonLd = [], ...input } = Astro.props;
-const ctx = { site: (Astro.site?.toString() ?? 'https://arcvane.com'), base: import.meta.env.BASE_URL };
+const ctx = { site: (Astro.site?.toString() ?? 'https://arcsteadstudio.com'), base: import.meta.env.BASE_URL };
 const m = buildMeta(input, ctx);
 const ld = [orgJsonLd(ctx), ...jsonLd];
 ---

@@ -14,7 +14,7 @@ export const DESCRIPTOR = 'Digital product studio';
 export const TAGLINE = 'We build it. We run it. We grow it with you.';
 /** Short form of the tagline, for tight spots like the menu footer. */
 export const MOTTO = 'Build · Run · Grow';
-export const EMAIL = 'hello@arcvane.com';
+export const EMAIL = 'hello@arcsteadstudio.com';
 
 export type SiteCtx = { site: string; base: string };
 export type MetaInput = { title: string; description: string; path: string; image?: string; noindex?: boolean };

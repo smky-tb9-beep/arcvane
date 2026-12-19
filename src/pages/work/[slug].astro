@@ -16,7 +16,7 @@ interface Props { entry: Work; next: Work }
 const { entry, next } = Astro.props;
 const d = entry.data;
 const svcNames = d.services.map((s) => services.find((x) => x.slug === s)?.name ?? s);
-const ctx = { site: Astro.site?.toString() ?? 'https://arcvane.com', base: import.meta.env.BASE_URL };
+const ctx = { site: Astro.site?.toString() ?? 'https://arcsteadstudio.com', base: import.meta.env.BASE_URL };
 const ld = workJsonLd(ctx, { title: d.title, client: d.client, year: d.year, slug: entry.id, image: d.cover.src, summary: d.summary });
 ---
 <Base title={d.title} description={d.summary} image={d.cover.src} jsonLd={[ld]}>
