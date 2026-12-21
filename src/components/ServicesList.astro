@@ -8,7 +8,7 @@ const C = 500;
 const ticks = Array.from({ length: total * 5 }, (_, i) => {
   const major = i % 5 === 0;
   const a = (i / (total * 5)) * Math.PI * 2 - Math.PI / 2;
-  const r1 = major ? 400 : 432, r2 = 462;
+  const r1 = major ? 410 : 436, r2 = 460;
   const f = (n: number) => n.toFixed(1);
   return { major, step: i / 5, x1: f(C + Math.cos(a) * r1), y1: f(C + Math.sin(a) * r1), x2: f(C + Math.cos(a) * r2), y2: f(C + Math.sin(a) * r2) };
 });
@@ -46,16 +46,16 @@ const labels = services.map((s, i) => ({ text: s.short, a: ((i / total) * 360).t
               <line class:list={['svc-dial__tick', { 'is-major': t.major }]} data-step={t.major ? t.step : undefined} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} />
             ))}
           </g>
-          <circle class="svc-dial__track" cx="500" cy="500" r="486" />
-          <circle class="svc-dial__arc" cx="500" cy="500" r="486" pathLength="1" transform="rotate(-90 500 500)" />
+          <circle class="svc-dial__track" cx="500" cy="500" r="480" />
+          <circle class="svc-dial__arc" cx="500" cy="500" r="480" pathLength="1" transform="rotate(-90 500 500)" />
           <g class="svc-dial__labels">
-            {labels.map((l) => <text class="svc-dial__label" x="500" y="150" text-anchor="middle" transform={`rotate(${l.a} 500 500)`}>{l.text}</text>)}
+            {labels.map((l) => <text class="svc-dial__label" x="500" y="128" text-anchor="middle" transform={`rotate(${l.a} 500 500)`}>{l.text}</text>)}
           </g>
           <g class="svc-dial__hits">
-            {labels.map((l, i) => <rect class="svc-dial__hit" data-step={i} x="462" y="110" width="76" height="360" rx="38" transform={`rotate(${l.a} 500 500)`}><title>{services[i].name}</title></rect>)}
+            {labels.map((l, i) => <rect class="svc-dial__hit" data-step={i} x="456" y="16" width="88" height="140" rx="28" transform={`rotate(${l.a} 500 500)`} />)}
           </g>
           </g>
-          <path class="svc-dial__pointer" d="M486 -14 L514 -14 L500 6 Z" />
+          <path class="svc-dial__pointer" d="M489 0 L511 0 L500 14 Z" />
           <g class="svc-dial__head"><circle cx="500" cy="14" r="9" /></g>
         </svg>
       </div>
@@ -103,19 +103,20 @@ const labels = services.map((s, i) => ({ text: s.short, a: ((i / total) * 360).t
   .is-dial .split__title { position: static; margin-bottom: clamp(32px, 4vw, 56px); }
   .is-dial .svc-stage { width: 100vw; margin-left: calc(50% - 50vw); height: 100vh; height: 100svh; }
   .is-dial .svc-panel {
-    --dial: min(80vh, 62vw);
+    --dial: min(calc(100svh - 116px), 78vw, 860px);
+    --dial-cy: calc(50% + 22px);
     position: relative; height: 100%; overflow: hidden;
     background-color: var(--c-bg);
     clip-path: inset(10px round 24px);
     /* Hairline rays around the dial. */
-    background-image: repeating-conic-gradient(from 0deg at 50% 50%, color-mix(in srgb, var(--c-ink) 8%, transparent) 0deg 0.12deg, transparent 0.12deg 1.5deg);
+    background-image: repeating-conic-gradient(from 0deg at 50% var(--dial-cy), color-mix(in srgb, var(--c-ink) 8%, transparent) 0deg 0.12deg, transparent 0.12deg 1.5deg);
   }
   /* Fades the rays out inside the dial and toward the panel edges. */
   .is-dial .svc-panel::before {
     content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(circle at 50% 50%, var(--c-bg) calc(var(--dial) * 0.46), transparent calc(var(--dial) * 0.62), transparent calc(var(--dial) * 0.7), var(--c-bg) calc(var(--dial) * 1.05));
+    background: radial-gradient(circle at 50% var(--dial-cy), var(--c-bg) calc(var(--dial) * 0.46), transparent calc(var(--dial) * 0.62), transparent calc(var(--dial) * 0.7), var(--c-bg) calc(var(--dial) * 1.05));
   }
-  .is-dial .svc-dial { display: block; position: absolute; left: 50%; top: 50%; width: var(--dial); aspect-ratio: 1; transform: translate(-50%, -50%); }
+  .is-dial .svc-dial { display: block; position: absolute; left: 50%; top: var(--dial-cy); width: var(--dial); aspect-ratio: 1; transform: translate(-50%, -50%); }
   .svc-dial__svg { width: 100%; height: 100%; overflow: visible; }
   .svc-dial__tick { stroke: color-mix(in srgb, var(--c-ink) 22%, transparent); stroke-width: 2; stroke-linecap: round; }
   .svc-dial__tick.is-major { stroke: color-mix(in srgb, var(--c-ink) 55%, transparent); stroke-width: 3; transition: stroke 0.5s; }
@@ -125,44 +126,47 @@ const labels = services.map((s, i) => ({ text: s.short, a: ((i / total) * 360).t
   .svc-dial__head { fill: var(--c-accent); filter: drop-shadow(0 0 10px var(--c-accent)); }
   /* The wheel turns under a fixed pointer at 12 o'clock; the service names ride round with it. */
   .svc-dial__head { display: none; }
-  .svc-dial__label { font-family: var(--f-mono); font-size: 22px; letter-spacing: 0.08em; text-transform: uppercase; fill: color-mix(in srgb, var(--c-ink) 38%, transparent); transition: fill 0.4s, font-size 0.4s; }
-  .svc-dial__label.is-on { fill: var(--c-accent); font-size: 26px; }
+  .svc-dial__label { font-family: var(--f-mono); font-size: 20px; letter-spacing: 0.06em; text-transform: uppercase; fill: color-mix(in srgb, var(--c-ink) 40%, transparent); transition: fill 0.4s, font-size 0.4s; }
+  .svc-dial__label.is-on { fill: var(--c-accent); font-size: 23px; }
   .svc-dial__pointer { fill: var(--c-accent); filter: drop-shadow(0 0 8px var(--c-accent)); }
 
-  .is-dial .svc { position: absolute; inset: 0; }
-  .is-dial .svc__item { position: absolute; inset: 0; margin: 0; opacity: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+  .is-dial .svc { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .is-dial .svc__item { position: absolute; inset: 0; margin: 0; opacity: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; padding-top: 44px; }
   .is-dial .svc__item.is-active .svc__link { pointer-events: auto; }
   /* Each service's spoke (its long tick and name) is a button that turns the wheel to it. */
   .is-dial .svc-dial { z-index: 1; pointer-events: none; }
   .svc-dial__hit { fill: transparent; pointer-events: all; cursor: pointer; }
   .svc-dial__tick.is-major.is-hover { stroke: var(--c-accent); }
   .svc-dial__label.is-hover { fill: var(--c-ink); }
-  .is-dial .svc__icon { display: block; width: 44px; height: 44px; margin-bottom: -4px; }
+  .is-dial .svc__icon { display: block; width: clamp(24px, calc(var(--dial) * 0.05), 42px); height: clamp(24px, calc(var(--dial) * 0.05), 42px); flex-shrink: 0; }
   .svc__icon path { fill: none; stroke: var(--c-accent); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
-  /* Phones: the active service's name already sits under the pointer, so the icon would crowd it. */
-  @media (max-width: 760px) { .is-dial .svc__icon { display: none; } }
+  /* Phones and very short landscape screens: the active name sits under the pointer, so the icon makes room. */
+  @media (max-width: 760px), (max-height: 540px) { .is-dial .svc__icon { display: none; } }
   .is-dial .svc__link {
-    width: calc(var(--dial) * 0.58); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px;
+    width: calc(var(--dial) * 0.52); max-height: calc(var(--dial) * 0.62);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    gap: clamp(6px, calc(var(--dial) * 0.016), 14px);
   }
   .is-dial .svc__link .num {
-    font-size: 0.72rem; font-family: var(--f-mono); font-weight: 500; letter-spacing: 0.06em;
-    padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--c-ink) 10%, transparent); color: var(--c-ink);
+    font-size: clamp(0.64rem, calc(var(--dial) * 0.015), 0.78rem); font-family: var(--f-mono); font-weight: 500; letter-spacing: 0.06em;
+    padding: clamp(3px, calc(var(--dial) * 0.007), 6px) clamp(9px, calc(var(--dial) * 0.016), 13px);
+    border-radius: 999px; background: color-mix(in srgb, var(--c-ink) 10%, transparent); color: var(--c-ink);
   }
   .is-dial .num__of { display: inline; color: var(--c-text); }
-  .is-dial .svc__name { font-size: clamp(2rem, 3.8vw, 3.8rem); line-height: 1; letter-spacing: -0.03em; }
-  .is-dial .svc__text { max-width: 36ch; align-self: center; }
-  .is-dial .svc__go { display: inline-block; color: var(--c-accent-ink); margin-top: 4px; }
+  .is-dial .svc__name { font-size: clamp(1.35rem, calc(var(--dial) * 0.062), 3.35rem); line-height: 1.02; letter-spacing: -0.03em; text-wrap: balance; }
+  .is-dial .svc__text { font-size: clamp(0.76rem, calc(var(--dial) * 0.021), 1.04rem); line-height: 1.42; max-width: 34ch; align-self: center; text-wrap: pretty; }
+  .is-dial .svc__go { display: inline-block; font-size: clamp(0.66rem, calc(var(--dial) * 0.0155), 0.82rem); color: var(--c-accent-ink); margin-top: clamp(2px, calc(var(--dial) * 0.005), 6px); }
   .is-dial .svc__link:hover .svc__go { text-decoration: underline; text-underline-offset: 4px; }
   /* The deliverables become a note in the bottom-right corner of the panel. */
   .is-dial .svc__tags {
-    position: absolute; right: clamp(32px, 3vw, 52px); bottom: clamp(32px, 4vh, 52px); margin: 0;
-    flex-direction: column; align-items: flex-end; gap: 6px; max-width: 30ch;
+    position: absolute; right: clamp(24px, 3vw, 48px); bottom: clamp(22px, 3.4vh, 46px); margin: 0;
+    flex-direction: column; align-items: flex-end; gap: 5px; max-width: clamp(18ch, 20vw, 28ch);
   }
-  .is-dial .svc__tags li { border: 0; padding: 0; text-align: right; }
+  .is-dial .svc__tags li { border: 0; padding: 0; text-align: right; font-size: clamp(0.68rem, 0.85vw, 0.8rem); line-height: 1.3; }
   /* Bottom-left: what the next scroll does. */
   .is-dial .svc-hint {
-    position: absolute; left: clamp(32px, 3vw, 52px); bottom: clamp(32px, 4vh, 52px); margin: 0; z-index: 1;
-    display: flex; align-items: center; gap: 12px; font-size: 0.7rem;
+    position: absolute; left: clamp(24px, 3vw, 48px); bottom: clamp(22px, 3.4vh, 46px); margin: 0; z-index: 3;
+    display: flex; align-items: center; gap: 12px; font-size: clamp(0.68rem, 0.85vw, 0.78rem);
   }
   .svc-hint__bar { position: relative; width: 1px; height: 28px; overflow: hidden; background: color-mix(in srgb, var(--c-ink) 15%, transparent); }
   .svc-hint__bar::after {
@@ -174,65 +178,68 @@ const labels = services.map((s, i) => ({ text: s.short, a: ((i / total) * 360).t
   .svc-hint.is-last .svc-hint__last { display: inline; }
   .is-dial .svc__tags li::before { content: '+ '; color: var(--c-accent-ink); }
 
-  /* Phones: only the top arc of a wheel wider than the screen shows, like a rotary dial. The current service
+  /* Phones and very short landscape screens (e.g. phones rotated horizontally):
+     only the top arc of a wheel wider than the screen shows, like a rotary dial. The current service
      sits under the pointer with one neighbour either side; the text is centred in the space below the arc. */
-  @media (max-width: 760px) {
-    .is-dial .svc-panel { --dial: clamp(560px, 150vw, 860px); --dial-top: clamp(84px, 11svh, 108px); --arc-h: calc(var(--dial) * 0.215); }
+  @media (max-width: 760px), (max-height: 540px) {
+    .is-dial .svc-panel { --dial: clamp(540px, 145vw, 840px); --dial-top: clamp(78px, 11svh, 104px); --arc-h: calc(var(--dial) * 0.195); }
     .is-dial .svc-panel::before { background: linear-gradient(to bottom, transparent 0, transparent var(--dial-top), var(--c-bg) calc(var(--dial-top) + var(--arc-h) + 24px)); }
     .is-dial .svc-dial {
       top: calc(var(--dial-top) + var(--dial) * 0.5);
-      -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 19%, transparent 22%);
-      mask-image: linear-gradient(to bottom, #000 0, #000 19%, transparent 22%);
+      -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 18%, transparent 21%);
+      mask-image: linear-gradient(to bottom, #000 0, #000 18%, transparent 21%);
     }
-    .svc-dial__label { font-size: 26px; transition: fill 0.4s, font-size 0.4s, opacity 0.4s; }
+    .svc-dial__label { font-size: 24px; transition: fill 0.4s, font-size 0.4s, opacity 0.4s; }
     .svc-dial__label:not(.is-on, .is-near) { opacity: 0; }
-    .svc-dial__label.is-on { font-size: 34px; }
+    .svc-dial__label.is-on { font-size: 30px; }
+    .svc-dial__hit:not(.is-on, .is-near) { pointer-events: none; }
     .is-dial .svc__item {
       align-items: center;
-      padding: calc(var(--dial-top) + var(--arc-h) + 8px) 0 76px;
+      padding: calc(var(--dial-top) + var(--arc-h) + 8px) 0 68px;
     }
-    .is-dial .svc__link { width: calc(100vw - 2 * var(--gutter) - 20px); max-width: 520px; gap: 14px; }
-    .is-dial .svc__link .num { font-size: 0.9rem; }
-    .is-dial .svc__name { font-size: clamp(2.1rem, 9.6vw, 3rem); line-height: 1.02; }
-    .is-dial .svc__text { font-size: 1.06rem; line-height: 1.45; max-width: 30ch; }
+    .is-dial .svc__link { width: calc(100vw - 2 * var(--gutter) - 20px); max-width: 520px; max-height: none; gap: 12px; }
+    .is-dial .svc__link .num { font-size: 0.82rem; padding: 5px 12px; }
+    .is-dial .svc__name { font-size: clamp(1.85rem, 8.6vw, 2.85rem); line-height: 1.04; }
+    .is-dial .svc__text { font-size: clamp(0.95rem, 3.8vw, 1.08rem); line-height: 1.45; max-width: 32ch; }
     /* Deliverables: one per line, centred, so they never wrap unevenly. */
-    .is-dial .svc__tags { position: static; flex-direction: column; align-items: center; gap: 6px; max-width: none; margin-top: 4px; }
-    .is-dial .svc__tags li { text-align: center; font-size: 0.86rem; line-height: 1.3; }
-    .is-dial .svc__go { font-size: 1rem; margin-top: 6px; }
-    .is-dial .svc-hint { left: 50%; translate: -50% 0; bottom: 24px; white-space: nowrap; font-size: 0.82rem; }
+    .is-dial .svc__tags { position: static; flex-direction: column; align-items: center; gap: 5px; max-width: none; margin-top: 4px; }
+    .is-dial .svc__tags li { text-align: center; font-size: 0.8rem; line-height: 1.3; }
+    .is-dial .svc__go { font-size: 0.92rem; margin-top: 6px; }
+    .is-dial .svc-hint { left: 50%; translate: -50% 0; bottom: 20px; white-space: nowrap; font-size: 0.78rem; }
   }
   /* Tall or wide phones: use the extra room for larger type rather than empty space. */
   @media (max-width: 760px) and (min-height: 860px) {
-    .is-dial .svc__link { gap: 18px; }
-    .is-dial .svc__name { font-size: clamp(2.4rem, 10vw, 3.4rem); }
-    .is-dial .svc__text { font-size: clamp(1.1rem, 3.4vw, 1.3rem); }
-    .is-dial .svc__tags li { font-size: clamp(0.82rem, 2.4vw, 0.95rem); }
-    .is-dial .svc__go { font-size: 1rem; }
+    .is-dial .svc__link { gap: 16px; }
+    .is-dial .svc__name { font-size: clamp(2.2rem, 9.2vw, 3.2rem); }
+    .is-dial .svc__text { font-size: clamp(1.04rem, 3.2vw, 1.2rem); }
+    .is-dial .svc__tags li { font-size: clamp(0.8rem, 2.2vw, 0.92rem); }
+    .is-dial .svc__go { font-size: 0.98rem; }
   }
   /* Short phones (iPhone SE and similar): tighter arc, two deliverables, and the swipe hint makes way. */
-  @media (max-width: 760px) and (max-height: 660px) {
-    .is-dial .svc-panel { --dial: clamp(520px, 140vw, 760px); --dial-top: 76px; }
-    .is-dial .svc__link { gap: 10px; }
-    .is-dial .svc__name { font-size: clamp(1.9rem, 8.6vw, 2.4rem); }
-    .is-dial .svc__text { font-size: 0.98rem; }
-    .is-dial .svc__tags li { font-size: 0.7rem; letter-spacing: 0.02em; }
+  @media (max-width: 760px) and (max-height: 700px) {
+    .is-dial .svc-panel { --dial: clamp(480px, 132vw, 680px); --dial-top: 74px; }
+    .is-dial .svc__link { gap: 9px; }
+    .is-dial .svc__name { font-size: clamp(1.65rem, 7.6vw, 2.25rem); }
+    .is-dial .svc__text { font-size: 0.92rem; line-height: 1.4; }
+    .is-dial .svc__tags li { font-size: 0.72rem; letter-spacing: 0.02em; }
     .is-dial .svc__tags li:nth-child(n + 3) { display: none; }
-    .is-dial .svc__item { padding-bottom: 64px; }
+    .is-dial .svc__item { padding: calc(var(--dial-top) + var(--arc-h) + 4px) 0 28px; }
     .is-dial .svc-hint { display: none; }
   }
-
-  /* Tablets: the corner notes, counter and hint read larger. */
-  @media (min-width: 761px) and (max-width: 1180px) {
-    .is-dial .svc__link .num { font-size: 0.95rem; }
-    .is-dial .svc__text { font-size: 1.15rem; max-width: 34ch; }
-    .is-dial .svc__tags li { font-size: 0.95rem; }
-    .is-dial .svc__go { font-size: 1.05rem; }
-    .is-dial .svc-hint { font-size: 0.82rem; }
+  /* Very short landscape screens (phones rotated sideways or short split windows). */
+  @media (min-width: 761px) and (max-height: 540px) {
+    .is-dial .svc-panel { --dial: clamp(440px, 60vw, 620px); --dial-top: 64px; --arc-h: calc(var(--dial) * 0.13); }
+    .is-dial .svc__item { padding: calc(var(--dial-top) + var(--arc-h) + 2px) 0 18px; }
+    .is-dial .svc__link { max-width: 540px; gap: 6px; }
+    .is-dial .svc__link .num { font-size: 0.72rem; padding: 3px 10px; }
+    .is-dial .svc__name { font-size: clamp(1.35rem, 3vw, 1.85rem); }
+    .is-dial .svc__text { font-size: 0.84rem; line-height: 1.35; max-width: 52ch; }
+    .is-dial .svc__go { font-size: 0.8rem; margin-top: 2px; }
+    .is-dial .svc__tags, .is-dial .svc-hint { display: none; }
   }
-  /* Portrait tablets: a larger wheel fills the tall panel; the text column narrows to clear the names. */
-  @media (min-width: 761px) and (max-width: 1180px) and (orientation: portrait) {
-    .is-dial .svc-panel { --dial: min(88vw, 68svh); }
-    .is-dial .svc__link { width: calc(var(--dial) * 0.52); }
-    .is-dial .svc__name { font-size: clamp(2.4rem, 5.4vw, 3.4rem); }
+  /* Portrait tablets: a larger wheel fills the tall panel cleanly. */
+  @media (min-width: 761px) and (max-width: 1180px) and (orientation: portrait) and (min-height: 541px) {
+    .is-dial .svc-panel { --dial: min(86vw, calc(100svh - 140px), 740px); }
+    .is-dial .svc__tags { max-width: 24ch; }
   }
 </style>

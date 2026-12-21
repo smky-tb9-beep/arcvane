@@ -33,6 +33,7 @@ export function initServiceDial(root: ParentNode = document): () => void {
     const majors = [...sec.querySelectorAll<SVGLineElement>('.svc-dial__tick.is-major')];
     const wheel = sec.querySelector<SVGGElement>('.svc-dial__wheel');
     const labels = [...sec.querySelectorAll<SVGTextElement>('.svc-dial__label')];
+    const hits = [...sec.querySelectorAll<SVGRectElement>('.svc-dial__hit')];
     const items = [...sec.querySelectorAll<HTMLElement>('.svc__item')];
     const n = items.length;
     const parts = (el: HTMLElement) => el.querySelectorAll<HTMLElement>('.svc__icon, .num, .svc__name, .svc__text, .svc__go');
@@ -55,7 +56,13 @@ export function initServiceDial(root: ParentNode = document): () => void {
       const dir = i > current ? 1 : -1;
       current = i;
       majors.forEach((t, k) => t.classList.toggle('is-on', k <= i));
-      labels.forEach((t, k) => { t.classList.toggle('is-on', k === i); t.classList.toggle('is-near', Math.abs(k - i) === 1 || Math.abs(k - i) === n - 1); });
+      labels.forEach((t, k) => {
+        const near = Math.abs(k - i) === 1 || Math.abs(k - i) === n - 1;
+        t.classList.toggle('is-on', k === i);
+        t.classList.toggle('is-near', near);
+        hits[k]?.classList.toggle('is-on', k === i);
+        hits[k]?.classList.toggle('is-near', near);
+      });
       items.forEach((el) => el.classList.toggle('is-active', el === items[i]));
       const next = items[i];
       if (instant) {
@@ -223,6 +230,7 @@ export function initServiceDial(root: ParentNode = document): () => void {
       panel.classList.remove('tone-ink');
       majors.forEach((t) => t.classList.remove('is-on'));
       labels.forEach((t) => t.classList.remove('is-on', 'is-near'));
+      hits.forEach((t) => t.classList.remove('is-on', 'is-near'));
       if (wheel) gsap.set(wheel, { clearProps: 'transform' });
       items.forEach((el) => el.classList.remove('is-active'));
       gsap.set([...items, ...items.flatMap((el) => [...parts(el), ...notes(el), ...el.querySelectorAll<SVGPathElement>('.svc__icon path')]), panel, dial, arc], { clearProps: 'all' });
