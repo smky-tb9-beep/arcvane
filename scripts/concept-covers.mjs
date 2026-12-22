@@ -8,7 +8,6 @@ const css = `@font-face{font-family:Inter;src:url(data:font/woff2;base64,${inter
 *{margin:0;box-sizing:border-box}body{width:1600px;height:1000px;font-family:Inter;overflow:hidden}`;
 
 const concepts = [
-  { slug: 'lumen-assist', bg: '#0b0f14', fg: '#e8f0ff', accent: '#6ea8ff', kicker: 'AI ASSISTANT · CONCEPT', title: 'Lumen<br>Assist', lines: ['Answers patients 24/7', 'Books appointments', 'Hands off to staff'] },
   { slug: 'northline-seo', bg: '#f2efe8', fg: '#141414', accent: '#ff5a1f', kicker: 'SEO · CONCEPT', title: 'North<br>line', lines: ['Technical audit', 'Local search', 'Content engine'] },
   { slug: 'pulse-social', bg: '#14081f', fg: '#fbefff', accent: '#ff4fd8', kicker: 'SOCIAL · CONCEPT', title: 'Pulse<br>Social', lines: ['Short-form video', 'Paid campaigns', 'Community'] },
 ];

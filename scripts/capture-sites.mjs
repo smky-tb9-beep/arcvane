@@ -8,12 +8,19 @@
 import { chromium } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 
+// Optional per site: `shots` picks the sections to capture by selector, `tallCss` is applied to the desktop whole-page capture only.
 const sites = [
   { slug: 'smk-residence', url: 'https://smky-tb9-beep.github.io/smk-residence/' },
   { slug: 'nasir-polyclinic', url: 'https://nasirpolyclinic.com/en/' },
   { slug: 'learnisium-hub', url: 'https://learnisiumhub.com/' },
   { slug: 'minsa-organic', url: 'https://minsaorganic.com/' },
   { slug: 'all-age-care', url: 'https://www.allagecare.com/' },
+  {
+    slug: '3m-infra-group', url: 'https://3minfragroup.com/',
+    shots: ['.sx-step', '#immersive-preview', '.pec-band'],
+    // The sector list dims and spaces out its steps for a scroll effect, which leaves the whole-page capture mostly blank.
+    tallCss: '.sx-step{opacity:1!important;min-height:0!important}',
+  },
 ];
 const MAX_TALL = 8000; // WebGPU's default max texture size is 8192
 const JPEG = { type: 'jpeg', quality: 88, timeout: 180_000 }; // WebGL-heavy pages (SMK) render slowly at 4K
@@ -67,7 +74,9 @@ for (const s of sites.filter((x) => !only || x.slug === only)) {
   const desk = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 });
   await open(desk, s.url);
   await desk.screenshot({ path: `${dir}/cover.jpg`, ...JPEG });
-  const tops = spread(await sectionTops(desk), 3);
+  const tops = s.shots
+    ? await desk.evaluate((sels) => sels.map((q) => Math.max(0, Math.round(document.querySelector(q).getBoundingClientRect().top + scrollY) - 100)), s.shots)
+    : spread(await sectionTops(desk), 3);
   for (const [i, y] of tops.entries()) {
     await desk.evaluate((y) => scrollTo(0, y), y);
     await desk.waitForTimeout(1600);
@@ -77,6 +86,7 @@ for (const s of sites.filter((x) => !only || x.slug === only)) {
 
   const tall = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   await open(tall, s.url);
+  if (s.tallCss) await tall.addStyleTag({ content: s.tallCss });
   const th = await tall.evaluate(() => document.documentElement.scrollHeight);
   await tall.screenshot({ path: `${dir}/full.jpg`, fullPage: true, clip: { x: 0, y: 0, width: 1920, height: Math.min(th, MAX_TALL) }, ...JPEG });
   await tall.close();

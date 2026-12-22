@@ -4,8 +4,8 @@ const visibleCards = (page: import('@playwright/test').Page) => page.locator('[d
 
 test('work index lists every project with concept projects badged', async ({ page }) => {
   await page.goto('/work');
-  await expect(page.locator('[data-work-card]')).toHaveCount(7);
-  await expect(page.locator('[data-work-card="lumen-assist"]')).toContainText('Concept');
+  await expect(page.locator('[data-work-card]')).toHaveCount(8);
+  await expect(page.locator('[data-work-card="northline-seo"]')).toContainText('Concept');
   await expect(page.locator('[data-work-card="smk-residence"]')).not.toContainText('Concept');
 });
 
@@ -18,11 +18,11 @@ test('?service=seo shows only SEO projects', async ({ page }) => {
 
 test('clicking a filter chip updates the URL and the visible projects', async ({ page }) => {
   await page.goto('/work');
-  await page.getByRole('link', { name: 'AI & Automation' }).click();
-  await expect(page).toHaveURL(/service=ai/);
+  await page.locator('[data-filter="ecommerce"]').click();
+  await expect(page).toHaveURL(/service=ecommerce/);
   await expect(visibleCards(page)).toHaveCount(1);
   await page.getByRole('link', { name: 'All' }).click();
-  await expect(visibleCards(page)).toHaveCount(7);
+  await expect(visibleCards(page)).toHaveCount(8);
 });
 
 test('case study shows details, metrics, a live link and a working Next project link', async ({ page, request }) => {
