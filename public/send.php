@@ -3,7 +3,7 @@
 // Build the site with PUBLIC_FORM_ENDPOINT=/send.php and set CONTACT_TO below.
 declare(strict_types=1);
 
-const CONTACT_TO = 'hello@arcsteadstudio.com';      // where enquiries are delivered
+const CONTACT_TO = 'arcsteadstudio@gmail.com';      // where enquiries are delivered
 const CONTACT_FROM = 'no-reply@arcsteadstudio.com'; // must be a mailbox on your own domain
 
 header('Content-Type: application/json; charset=utf-8');
