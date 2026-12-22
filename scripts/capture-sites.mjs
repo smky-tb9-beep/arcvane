@@ -8,11 +8,16 @@
 import { chromium } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 
-// Optional per site: `shots` picks the sections to capture by selector, `tallCss` is applied to the desktop whole-page capture only.
+// Optional per site: `shots` picks the sections to capture by selector, or { sel, gap, click, wait } to set the space
+// above it (default 100), click something in it first and wait longer for its animation. `tallCss` is applied to the desktop whole-page capture only.
 const sites = [
   { slug: 'smk-residence', url: 'https://smky-tb9-beep.github.io/smk-residence/' },
   { slug: 'nasir-polyclinic', url: 'https://nasirpolyclinic.com/en/' },
-  { slug: 'learnisium-hub', url: 'https://learnisiumhub.com/' },
+  {
+    slug: 'learnisium-hub', url: 'https://learnisiumhub.com/',
+    // The live-lesson demo cycles through subjects: restart it on Maths and wait until the sum is solved.
+    shots: [{ sel: '.lv-mark', click: '.lv-mark .hx-tab', wait: 5000 }, { sel: '#exam-boards', gap: 0 }, { sel: '#pricing', gap: 0 }],
+  },
   { slug: 'minsa-organic', url: 'https://minsaorganic.com/' },
   { slug: 'all-age-care', url: 'https://www.allagecare.com/' },
   {
@@ -74,12 +79,14 @@ for (const s of sites.filter((x) => !only || x.slug === only)) {
   const desk = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 });
   await open(desk, s.url);
   await desk.screenshot({ path: `${dir}/cover.jpg`, ...JPEG });
-  const tops = s.shots
-    ? await desk.evaluate((sels) => sels.map((q) => Math.max(0, Math.round(document.querySelector(q).getBoundingClientRect().top + scrollY) - 100)), s.shots)
+  const shots = s.shots?.map((x) => (typeof x === 'string' ? { sel: x } : x));
+  const tops = shots
+    ? await desk.evaluate((list) => list.map(({ sel, gap = 100 }) => Math.max(0, Math.round(document.querySelector(sel).getBoundingClientRect().top + scrollY) - gap)), shots)
     : spread(await sectionTops(desk), 3);
   for (const [i, y] of tops.entries()) {
     await desk.evaluate((y) => scrollTo(0, y), y);
-    await desk.waitForTimeout(1600);
+    if (shots?.[i].click) await desk.locator(shots[i].click).first().click();
+    await desk.waitForTimeout(shots?.[i].wait ?? 1600);
     await desk.screenshot({ path: `${dir}/shot-${i + 1}.jpg`, ...JPEG });
   }
   await desk.close();

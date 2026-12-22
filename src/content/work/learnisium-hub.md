@@ -12,9 +12,9 @@ gallery:
   - ../../assets/work/learnisium-hub/mobile.jpg
 full: ../../assets/work/learnisium-hub/full.jpg
 mobileFull: ../../assets/work/learnisium-hub/mobile-full.jpg
-summary: A friendly, conversion-focused site for live one-to-one online tutoring — maths, English, science, Python and AI for ages 5 to 18.
-challenge: Parents in the UK, US and beyond compare tutors quickly. The site had to explain many curricula and courses simply, build trust fast and turn visits into free-trial bookings.
-solution: We designed a bright, playful interface with an animated live-lesson hero, clear course pathways for UK, US and IB curricula, multi-currency plans, parent reviews and a free-trial booking flow with WhatsApp support.
+summary: A calm, photo-led site for live one-to-one online tutoring, covering maths, English, science, Python and AI for ages 5 to 18, matched to each child's exam board.
+challenge: Parents in the UK, US and beyond compare tutors quickly. The site had to explain many courses, curricula and exam boards simply, build trust fast and turn visits into free-trial bookings.
+solution: We redesigned the site around a full-width photo hero, large editorial type and a quiet black, white and teal palette. Two clear pathways cover school subjects and tech skills, an exam-board guide sorts UK, international and US options, and an animated live lesson shows how a class works. Hourly prices in four currencies, parent reviews and WhatsApp support lead to a free-trial booking.
 metrics:
   - { label: Courses & programmes, value: 9+ }
   - { label: Parent rating, value: 4.9/5 }
