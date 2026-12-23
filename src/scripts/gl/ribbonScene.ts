@@ -2,7 +2,7 @@ import {
   Scene, PerspectiveCamera, Mesh, PlaneGeometry, MeshBasicNodeMaterial, DoubleSide, TextureLoader, SRGBColorSpace,
   CatmullRomCurve3, Vector3, Matrix4, Euler, Quaternion, MathUtils, DataTexture, type BufferAttribute, type Texture,
 } from 'three/webgpu';
-import { uv, uniform, texture, vec2, vec3, float, abs, max, length, smoothstep, mix, select, frontFacing } from 'three/tsl';
+import { uv, uniform, texture, vec2, float, abs, max, length, smoothstep, select, frontFacing } from 'three/tsl';
 import { createRenderer } from './renderer';
 import type { Tier } from './quality';
 
@@ -87,7 +87,7 @@ function buildRail() {
   return { length, exit, sample };
 }
 
-/** Card material: analytic rounded rectangle, cover-fit image, dark placeholder until loaded, faint light edge, never mirrored. */
+/** Card material: analytic rounded rectangle, cover-fit image, invisible until loaded, faint light edge, never mirrored. */
 function createCardMaterial(blank: Texture) {
   const uImgAspect = uniform(1.6);
   const uLoaded = uniform(0);
@@ -110,8 +110,8 @@ function createCardMaterial(blank: Texture) {
   const edge = smoothstep(-0.016, -0.002, d).mul(0.1);
 
   const mat = new MeshBasicNodeMaterial({ side: DoubleSide, transparent: true });
-  mat.colorNode = mix(vec3(0.014), tex.rgb, uLoaded).add(edge);
-  mat.opacityNode = alpha;
+  mat.colorNode = tex.rgb.add(edge);
+  mat.opacityNode = alpha.mul(uLoaded);
   return { mat, tex, uImgAspect, uLoaded };
 }
 
@@ -231,7 +231,7 @@ export async function createRibbonScene(canvas: HTMLCanvasElement, tier: Exclude
           const leaveP = RIBBON[0] + ((rail.exit + i * PITCH + CARD_W) / total) * (RIBBON[1] - RIBBON[0]);
           const inGrid = i < slots.length && p >= leaveP;
           const visible = inGrid ? true : sHead > 0 && sHead - CARD_W < rail.length + 2;
-          card.mesh.visible = visible && sHead > 0;
+          card.mesh.visible = visible && sHead > 0 && card.fade > 0; // no picture yet: no empty card
           if (!card.mesh.visible) return;
           if (inGrid) placeInGrid(pos, i, span(p, leaveP, leaveP + FLY));
           else placeOnRail(pos, sHead);

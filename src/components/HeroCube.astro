@@ -1,13 +1,15 @@
 ---
 import { BRAND, WORDMARK, MOTTO } from '../lib/seo';
-import { withBase } from '../lib/url';
+// Imported, not linked from public/: if a still is ever missing the build stops, instead of the live site showing a broken image.
+import still from '../assets/hero/cube-poster.webp';
+import stillSmall from '../assets/hero/cube-poster-600.webp';
 
 // Hero, cube version. Built from OriginKit's hero-90 ("Vanta Hero"): a self-solving puzzle cube
 // (scripts/gl/onyxRiddle.ts) in front of a faint giant wordmark with lime running round its letters,
 // the headline split either side of the cube, the intro under it and Build · Run · Grow across the bottom.
 // Re-dressed in the site's theme: semantic --c-* tokens (so the sun/moon toggle just works), Inter for
 // the headline and cube letters, JetBrains Mono where hero-90 used Michroma, lime instead of red.
-// Without WebGL the cube is simply absent; everything else still reads.
+// Without WebGL a still of the cube stands in for it.
 // Extras: scrolling pins the hero and the cube flies apart into About; hovering BUILD / RUN / GROW (or the
 // headline lines) turns the cube to the side that spells it; the lime border speeds up while the cube
 // scrambles; optional sound (off by default); the intro waits for the first-visit preloader.
@@ -35,8 +37,9 @@ const FACE_FOR = ['top', 'right', 'bottom'];
     <div class="hcube__halo" aria-hidden="true" data-hcube-halo></div>
 
     <!-- A still of the solved cube, there from the first paint: it holds the place while the 3D code loads,
-         and stays if the device can't run WebGL (or loses it), so the hero is never empty. -->
-    <img class="hcube__poster" src={withBase('/hero/cube-poster.webp')} srcset={`${withBase('/hero/cube-poster-600.webp')} 600w, ${withBase('/hero/cube-poster.webp')} 900w`} sizes="min(100vw, 100svh)" width="900" height="900" alt="" aria-hidden="true" fetchpriority="high" decoding="async" data-hcube-poster />
+         and stays if the device can't run WebGL (or loses it), so the hero is never empty.
+         If the still itself can't load it hides, so the browser never draws its broken-image box. -->
+    <img class="hcube__poster" src={still.src} srcset={`${stillSmall.src} 600w, ${still.src} 900w`} sizes="min(100vw, 100svh)" width="900" height="900" alt="" aria-hidden="true" fetchpriority="high" decoding="async" onerror="this.style.visibility='hidden'" data-hcube-poster />
 
     <div
       class="hcube__stage"

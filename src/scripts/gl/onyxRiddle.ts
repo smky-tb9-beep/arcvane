@@ -173,6 +173,8 @@ export interface OnyxRiddleProps {
     explode?: number
     /** 0–1, on top of explode: the pieces keep going, out past the edges of the frame and towards the viewer. */
     fly?: number
+    /** Skip the spin-in entrance: the cube is simply there (the hero swaps it in over a still of itself). */
+    instant?: boolean
     /** Turn a side to face the viewer: "front", "right", "top", "bottom", "back" or "left"; null lets go.
      *  The cube stops scrambling and solves itself first, so the word reads. */
     focus?: string | null
@@ -636,6 +638,7 @@ function liveProps(o: OnyxRiddleOptions) {
         isCanvas: false,
         explode: clamp(num(o.explode, 0)),
         fly: clamp(num(o.fly, 0)),
+        instant: !!o.instant,
         focus: o.focus ?? null,
         onEvent: o.onEvent,
     }
@@ -973,12 +976,15 @@ export function mountOnyxRiddle(host: HTMLElement, options: OnyxRiddleOptions = 
     let dragPitch = 0
     let springBack: { stop: () => void } | null = null
     let springBackP: { stop: () => void } | null = null
-    // Elastic pull (added for the Arcstead hero): press a cubelet and drag it out of the cube; it stretches
+    // Elastic pull (added for the Arcstead hero): press and hold a cubelet (a quick drag spins the cube),
+    // then drag it out of the cube; it stretches
     // away on a rubber band and wobbles back into place on release. The neighbours tug along a little.
     const pull = { on: false, id: -1, idx: -1, x0: 0, y0: 0, travel: 0, left: 0, top: 0, w: 1, h: 1, target: new THREE.Vector3() }
     let pullOff: THREE.Vector3[] = []
     let pullVel: THREE.Vector3[] = []
     let pullSrc = -1 // the cubelet that was pulled last; the others follow its offset while it springs back
+    const PULL_HOLD = 260 // ms a press must stay put on a cubelet before it grabs that piece
+    let holdTimer = 0
     const PULL_REACH = 1.4 // how far a cubelet can be stretched out, in cubelets (rubber band)
     const pullW = new THREE.Vector3()
     const pullQ = new THREE.Quaternion()
@@ -1032,18 +1038,21 @@ export function mountOnyxRiddle(host: HTMLElement, options: OnyxRiddleOptions = 
         if (!props.drag) return
         // one rect read per gesture, so drag speed is in the box as displayed
         const r = host.getBoundingClientRect()
-        // pressed on a cubelet: pull it (a short press still twists its layer, as before)
+        // A press starts a spin (a click still twists a layer). Held still on a cubelet, it grabs that piece
+        // instead, and the drag pulls it out on the rubber band.
         const idx = hitAt(e.clientX, e.clientY, r)
+        clearTimeout(holdTimer)
         if (idx >= 0) {
-            Object.assign(pull, { on: true, id: e.pointerId, idx, x0: e.clientX, y0: e.clientY, travel: 0, left: r.left, top: r.top, w: Math.max(1, r.width), h: Math.max(1, r.height) })
-            pull.target.set(0, 0, 0)
-            pullSrc = idx
-            try {
-                host.setPointerCapture(e.pointerId)
-            } catch {
-                /* capture is a nicety */
-            }
-            return
+            const id = e.pointerId
+            holdTimer = window.setTimeout(() => {
+                if (!dragS.on || dragS.id !== id || dragS.travel >= 6) return
+                dragS.on = false
+                Object.assign(pull, { on: true, id, idx, x0: pt.cx, y0: pt.cy, travel: 0, left: r.left, top: r.top, w: Math.max(1, r.width), h: Math.max(1, r.height) })
+                pull.target.set(0, 0, 0)
+                pullSrc = idx
+                hoverIdx = idx // it lifts a little: grabbed
+                needs = true
+            }, PULL_HOLD)
         }
         Object.assign(dragS, { on: true, id: e.pointerId, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, w: Math.max(1, r.width), h: Math.max(1, r.height), left: r.left, top: r.top, travel: 0, vy: 0, vp: 0, lt: performance.now() })
         springBack?.stop()
@@ -1090,6 +1099,7 @@ export function mountOnyxRiddle(host: HTMLElement, options: OnyxRiddleOptions = 
         needs = true
     }
     const onUp = (e: PointerEvent) => {
+        clearTimeout(holdTimer)
         if (pull.on && e.pointerId === pull.id) {
             pull.on = false
             try {
@@ -1114,8 +1124,8 @@ export function mountOnyxRiddle(host: HTMLElement, options: OnyxRiddleOptions = 
             tap((e.clientX - dragS.left) / dragS.w, (e.clientY - dragS.top) / dragS.h)
             return
         }
-        // fling, then settle back into the pose (the nearest whole turn)
-        const goal = Math.round((dragYaw + dragS.vy * 0.25) / 360) * 360
+        // fling, then settle on the nearest side (a quarter turn), so the cube stays where you turned it
+        const goal = Math.round((dragYaw + dragS.vy * 0.25) / 90) * 90
         const soft = { type: "spring", stiffness: 40, damping: 11, mass: 1 }
         springBack = play(dragYaw, goal, (v) => (dragYaw = v), () => {}, { ...soft, velocity: dragS.vy })
         springBackP = play(dragPitch, 0, (v) => (dragPitch = v), () => {}, { ...soft, velocity: dragS.vp })
@@ -1167,7 +1177,7 @@ export function mountOnyxRiddle(host: HTMLElement, options: OnyxRiddleOptions = 
 
     const enter = () => {
         const p = props
-        if (p.isCanvas || (reduce && reduce.matches)) {
+        if (p.isCanvas || p.instant || (reduce && reduce.matches)) {
             entered = 1
             enterDone = true
             return
@@ -1512,6 +1522,7 @@ export function mountOnyxRiddle(host: HTMLElement, options: OnyxRiddleOptions = 
             anims.forEach((a) => a.stop())
             anims = []
             document.fonts?.removeEventListener?.("loadingdone", onFonts)
+            clearTimeout(holdTimer)
             host.removeEventListener("pointermove", onMove)
             host.removeEventListener("pointerdown", onDown)
             host.removeEventListener("pointerup", onUp)

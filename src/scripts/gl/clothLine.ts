@@ -167,7 +167,7 @@ export function createClothLine(opts: ClothLineOptions): ClothLine | null {
   gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 
-  // Textures load in the background; a print shows plain paper until its screenshot arrives.
+  // Textures load in the background; a print fades in once its screenshot arrives, so no blank paper ever hangs there.
   const tex = images.map((src) => {
     const t = { tex: gl.createTexture()!, aspect: 1.6, ready: false };
     const im = new Image();
@@ -192,7 +192,7 @@ export function createClothLine(opts: ClothLineOptions): ClothLine | null {
   const W = 1.6, H = 1.0, YAW = -0.78, FOV = 0.62;
   const ORIGIN = [-0.95, -0.02, -3.7], DIR = [0.62, 0.38, -0.95];
   const n = images.length;
-  const prints = images.map((_, i) => ({ swing: 0, sv: 0, bend: 0, bv: 0, hov: 0, mouse: [0.5, 0.5], ph: i * 1.37, alpha: 1, m: new Float32Array(16) as M4, s: 0 }));
+  const prints = images.map((_, i) => ({ swing: 0, sv: 0, bend: 0, bv: 0, hov: 0, mouse: [0.5, 0.5], ph: i * 1.37, alpha: 1, shown: 0, m: new Float32Array(16) as M4, s: 0 }));
 
   const state: ClothLine = {
     offset: 0, intro: 0, hovered: -1,
@@ -256,7 +256,8 @@ export function createClothLine(opts: ClothLineOptions): ClothLine | null {
       p.bv += ((bt - p.bend) * 30 - p.bv * 5) * dt;
       p.bend += p.bv * dt;
       p.hov += ((state.hovered === i ? 1 : 0) - p.hov) * Math.min(1, dt * 6);
-      p.alpha = fade(p.s);
+      if (tex[i].ready) p.shown = Math.min(1, p.shown + dt * 2.5);
+      p.alpha = fade(p.s) * p.shown;
       p.m = model(posAt(p.s), yaw + Math.sin(t * 0.7 + p.ph) * 0.02 + p.hov * 0.12, p.swing + Math.sin(t * 1.1 + p.ph) * 0.025 - p.hov * 0.1);
     });
 
