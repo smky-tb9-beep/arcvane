@@ -268,7 +268,8 @@ const FACE_FOR = ['top', 'right', 'bottom'];
       }).catch((err) => { console.warn('[hero] cube unavailable, showing the still:', err); root.classList.add('no-gl'); });
     };
     // First visit: the cube spins in once the preloader's glass has lifted, not underneath it.
-    // Never rely on the event alone: also start when the preloader is done or gone, and after 9 s at most.
+    // Never rely on the event alone: also start when the preloader is done or gone, and after 9 s
+    // unless the visitor is still in the intro (film, launch teaser or enter ring), which hides the hero.
     const pre = document.querySelector('.preloader');
     const waiting = !!pre && pre.isConnected && !pre.classList.contains('is-done');
     let preMo: MutationObserver | null = null;
@@ -278,7 +279,7 @@ const FACE_FOR = ['top', 'right', 'bottom'];
       preMo = new MutationObserver(() => { if (!pre!.isConnected || pre!.classList.contains('is-done')) mount(); });
       preMo.observe(pre!, { attributes: true, attributeFilter: ['class'] });
       if (pre!.parentNode) preMo.observe(pre!.parentNode, { childList: true });
-      fallback = window.setTimeout(mount, 9000);
+      fallback = window.setTimeout(() => { if (!document.documentElement.classList.contains('av-intro-lock')) mount(); }, 9000);
     } else mount();
 
     return () => {

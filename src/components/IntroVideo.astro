@@ -1,0 +1,83 @@
+---
+// Studio film shown inside the preloader at 100%, before the launch teaser. The preloader calls
+// window.avIntro.load() while it counts and window.avIntro.open(onDone, askTap) at 100%; it only runs on a first visit.
+// Always starts with sound. Browsers that block sound before a click make play() fail with NotAllowedError;
+// askTap(start) then shows the preloader's enter ring, and that click starts the film.
+// intro.mp4 is the original picture, not recompressed; phones get the lighter intro-phone.mp4.
+import film from '../assets/intro/intro.mp4';
+import filmPhone from '../assets/intro/intro-phone.mp4';
+import { BRAND } from '../lib/seo';
+---
+<section class="intro" aria-label={`${BRAND} intro video`} hidden>
+  <video class="intro__video" preload="none" playsinline disablepictureinpicture>
+    <source src={filmPhone} type="video/mp4" media="(max-width: 760px)" />
+    <source src={film} type="video/mp4" />
+  </video>
+  <button class="intro__btn intro__btn--sound" type="button" data-intro-sound>Mute</button>
+  <button class="intro__btn intro__btn--skip" type="button" data-intro-skip>Skip</button>
+</section>
+
+<script is:inline data-astro-rerun>
+  (function () {
+    var root = document.querySelector('.intro');
+    if (!root) return;
+    var video = root.querySelector('video');
+    var sound = root.querySelector('[data-intro-sound]');
+    var skip = root.querySelector('[data-intro-skip]');
+
+    window.avIntro = {
+      load: function () { video.preload = 'auto'; },
+      open: function (onDone, askTap) {
+        var finished = false, stall = 0;
+        function finish() {
+          if (finished) return;
+          finished = true;
+          clearTimeout(stall);
+          video.pause();
+          if (root.contains(document.activeElement)) document.activeElement.blur(); // lets the next step take focus
+          root.classList.remove('is-open');
+          setTimeout(function () { root.remove(); }, 500);
+          onDone();
+        }
+        function show() {
+          root.hidden = false;
+          requestAnimationFrame(function () { root.classList.add('is-open'); });
+          stall = setTimeout(finish, 6000);
+          skip.focus({ preventScroll: true });
+        }
+        skip.addEventListener('click', finish);
+        sound.addEventListener('click', function () {
+          video.muted = !video.muted;
+          sound.textContent = video.muted ? 'Turn sound on' : 'Mute';
+        });
+        video.addEventListener('ended', finish);
+        // Never trap the visitor: move on if the film fails, is refused, or has not started within 6 s.
+        video.addEventListener('error', finish);
+        video.addEventListener('playing', function () { clearTimeout(stall); }, { once: true });
+        show();
+        video.play().catch(function (err) {
+          if (err.name !== 'NotAllowedError') { finish(); return; }
+          clearTimeout(stall);
+          root.hidden = true;
+          askTap(function () { show(); video.play().catch(finish); });
+        });
+      },
+    };
+  })();
+</script>
+
+<style>
+  .intro { position: absolute; inset: 0; z-index: 4; background: var(--c-bg); opacity: 0; transition: opacity 0.45s; cursor: auto; }
+  .intro.is-open { opacity: 1; }
+  .intro:not(.is-open) { pointer-events: none; }
+  .intro[hidden] { display: none; }
+  .intro__video { display: block; width: 100%; height: 100%; object-fit: contain; }
+  /* Fill wide screens. Narrower ones keep the whole frame, or the end logo would be cut off. */
+  @media (min-aspect-ratio: 8/5) { .intro__video { object-fit: cover; } }
+
+  .intro__btn { position: absolute; top: var(--gutter); min-height: 44px; padding: 10px 22px; border: 0; border-radius: 999px; font: inherit; font-size: 1rem; font-weight: 500; cursor: pointer; background: rgba(13, 13, 13, 0.82); color: #f5f5f3; }
+  .intro__btn--sound { left: var(--gutter); }
+  .intro__btn--skip { right: var(--gutter); }
+  .intro__btn:hover { background: var(--c-lime); color: var(--c-on-accent); }
+  .intro__btn:focus-visible { outline: 2px solid #f5f5f3; outline-offset: 2px; box-shadow: 0 0 0 6px #0d0d0d; }
+</style>

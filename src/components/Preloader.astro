@@ -3,12 +3,13 @@
 // "enter" ring appears. Clicking (or tapping, or Enter on the focused ring) cracks the screen like
 // glass at that point; the shards fly and fall away, revealing the hero as its intro starts.
 // Reduced motion (and automated browsers) skip the gate and lift the overlay as before.
-// At 100% the Learnisium Hub launch teaser (LaunchTeaser.astro) shows first; its Continue button
-// breaks the glass from where it was pressed. Automated browsers skip the teaser too.
+// At 100% the studio film (IntroVideo.astro) plays, then the Learnisium Hub launch teaser (LaunchTeaser.astro)
+// shows; its Continue button breaks the glass from where it was pressed. Automated browsers skip both.
 // The logic is an inline script so it also runs after client-side navigation back to Home;
 // on any visit after the first it removes the overlay immediately.
 import { WORDMARK } from '../lib/seo';
 import LaunchTeaser from './LaunchTeaser.astro';
+import IntroVideo from './IntroVideo.astro';
 ---
 <div class="preloader" data-lenis-prevent>
   <div class="preloader__sheen" aria-hidden="true"></div>
@@ -23,7 +24,8 @@ import LaunchTeaser from './LaunchTeaser.astro';
     </svg>
   </button>
   <span class="preloader__count" aria-hidden="true">000</span>
-  <p class="preloader__hint" aria-hidden="true"><span data-verb>Click</span> anywhere to break through</p>
+  <p class="preloader__hint" aria-hidden="true"><span data-verb>Click</span> anywhere to <span data-hint>break through</span></p>
+  <IntroVideo />
   <LaunchTeaser />
 </div>
 <script is:inline data-astro-rerun>
@@ -41,6 +43,7 @@ import LaunchTeaser from './LaunchTeaser.astro';
     var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Automated browsers (tests, crawlers) get the plain lift, so nothing waits on a click.
     var gate = !reduced && !navigator.webdriver;
+    if (gate && window.avIntro) window.avIntro.load();
     var minMs = reduced ? 300 : 1400, maxMs = 2400;
     var start = performance.now(), ready = false, p = 0;
     Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, maxMs); })]).then(function () { ready = true; });
@@ -50,6 +53,11 @@ import LaunchTeaser from './LaunchTeaser.astro';
     }
 
     function markSeen() { try { sessionStorage.setItem('av-loaded', '1'); } catch (e) {} }
+    function lock() {
+      root.classList.add('av-intro-lock');
+      scrollTo(0, 0);
+      document.addEventListener('astro:before-swap', unlock, { once: true });
+    }
     function unlock() { root.classList.remove('av-intro-lock'); }
     function reveal() {
       el.classList.add('is-done');
@@ -64,8 +72,12 @@ import LaunchTeaser from './LaunchTeaser.astro';
       path.style.strokeDashoffset = String(1 - p);
       if (p >= 1 || elapsed > maxMs) {
         path.style.strokeDashoffset = '0';
-        if (!navigator.webdriver && window.avTeaser) { openTeaser(); return; }
-        if (gate) { openGate(); return; }
+        var next = !navigator.webdriver && window.avTeaser ? openTeaser : gate ? openGate : null;
+        if (next) {
+          lock();
+          if (gate && window.avIntro) window.avIntro.open(next, askTap); else next();
+          return;
+        }
         markSeen();
         reveal();
         setTimeout(function () { el.remove(); }, reduced ? 0 : 700);
@@ -76,9 +88,6 @@ import LaunchTeaser from './LaunchTeaser.astro';
 
     // ---- The launch teaser: shown at 100%; Continue breaks the glass from the button ----
     function openTeaser() {
-      root.classList.add('av-intro-lock');
-      scrollTo(0, 0);
-      document.addEventListener('astro:before-swap', unlock, { once: true });
       el.classList.add('is-teaser');
       window.avTeaser.open(function (x, y) {
         el.classList.remove('is-teaser');
@@ -89,21 +98,30 @@ import LaunchTeaser from './LaunchTeaser.astro';
       });
     }
 
-    // ---- The gate: wait for a click/tap anywhere (or Enter/Space on the focused ring) ----
-    function openGate() {
-      root.classList.add('av-intro-lock');
-      scrollTo(0, 0);
-      document.addEventListener('astro:before-swap', unlock, { once: true });
+    // ---- The ring: wait for one click/tap anywhere (or Enter/Space on the focused ring) ----
+    function armRing(hint, onTap) {
+      el.querySelector('[data-hint]').textContent = hint;
       el.classList.add('is-gate');
       btn.tabIndex = 0;
       setTimeout(function () {
         var a = document.activeElement;
         if (!a || a === document.body) btn.focus({ preventScroll: true });
       }, 450);
-      var fired = false;
-      el.addEventListener('click', function (e) {
-        if (fired) return;
-        fired = true;
+      el.addEventListener('click', onTap, { once: true });
+    }
+
+    // The browser blocked the film's sound: the ring's click unlocks it.
+    function askTap(start) {
+      armRing('play', function () {
+        el.classList.remove('is-gate');
+        btn.tabIndex = -1;
+        start();
+      });
+    }
+
+    // ---- The gate: the ring's click breaks the glass ----
+    function openGate() {
+      armRing('break through', function (e) {
         markSeen();
         var x = e.clientX, y = e.clientY;
         if (!e.detail) { // keyboard activation: break from the centre of the ring
