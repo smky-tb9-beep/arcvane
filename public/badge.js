@@ -4,6 +4,11 @@
   const STUDIO_URL = 'https://arcsteadstudio.com';
   const LOGO_D = 'M12 39 V21 A12 12 0 0 1 36 21 V39 M4 32 L44 22';
 
+  // One rounded tile in a 10x10 cell; four of them, skewed, make a cube face.
+  const CUBE_TILES = ['0 0', '10 0', '0 10', '10 10']
+    .map((t) => `<path transform="translate(${t})" d="M2.3 .6h5.4a1.7 1.7 0 0 1 1.7 1.7v5.4a1.7 1.7 0 0 1-1.7 1.7H2.3A1.7 1.7 0 0 1 .6 7.7V2.3A1.7 1.7 0 0 1 2.3 .6z"/>`)
+    .join('');
+
   const TIERS = {
     silver: {
       title: 'Silver',
@@ -24,10 +29,9 @@
       speed: '3.5s',
     },
     original: {
-      title: 'Our Product',
-      subtitle: 'By ArcStead Studio',
-      floor: 'rgba(156, 255, 51, 0.58)',
-      speed: '3.2s',
+      title: 'Arcstead Studio',
+      subtitle: 'A product of',
+      speed: '6s',
     },
   };
 
@@ -145,33 +149,39 @@
     return `
       <svg class="svg" viewBox="0 0 320 112" aria-hidden="true">
         <defs>
-          <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#1a2216"/><stop offset="50%" stop-color="#0f120d"/><stop offset="100%" stop-color="#161d13"/>
+          <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#23271f" /><stop offset="1" stop-color="#0c0e0a" />
           </linearGradient>
-          <linearGradient id="rb" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#c9ff85"/><stop offset="48%" stop-color="#9cff33"/><stop offset="100%" stop-color="#53b300"/>
+          <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#9cff33" stop-opacity="0.9" /><stop offset="0.45" stop-color="#9cff33" stop-opacity="0.25" /><stop offset="1" stop-color="#9cff33" stop-opacity="0.65" />
           </linearGradient>
-          <linearGradient id="ct" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ebffc7"/><stop offset="100%" stop-color="#9cff33"/></linearGradient>
-          <linearGradient id="cl" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#66c700"/><stop offset="100%" stop-color="#285200"/></linearGradient>
-          <linearGradient id="cr" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#8ef01a"/><stop offset="100%" stop-color="#3c7a00"/></linearGradient>
-          <filter id="gl" x="-30%" y="-45%" width="160%" height="190%"><feGaussianBlur stdDeviation="3.8" result="x"/><feMerge><feMergeNode in="x"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <linearGradient id="seam" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#d4ff9c" /><stop offset="0.5" stop-color="#9cff33" /><stop offset="1" stop-color="#4f9e00" />
+          </linearGradient>
+          <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#a3aa9b" /><stop offset="1" stop-color="#4d5347" />
+          </linearGradient>
+          <linearGradient id="left" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#434840" /><stop offset="1" stop-color="#171915" />
+          </linearGradient>
+          <linearGradient id="right" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#3d5a22" /><stop offset="1" stop-color="#7fd61f" />
+          </linearGradient>
         </defs>
-        <path d="M 192 22 C 232 18, 258 4, 286 9 C 310 13, 314 48, 304 74 C 294 98, 266 106, 234 94 C 216 88, 202 88, 184 88" fill="rgba(156,255,51,0.16)" stroke="url(#rb)" stroke-width="2.2" filter="url(#gl)"/>
-        <rect x="18" y="21" width="284" height="68" rx="34" fill="url(#bg)" stroke="url(#rb)" stroke-width="1.8"/>
-        <rect class="runner" x="18" y="21" width="284" height="68" rx="34" fill="none" stroke="#e2ffad" stroke-width="2.4" pathLength="100" filter="url(#gl)"/>
-        <g transform="translate(245 35) scale(0.84)">
-          <path d="${LOGO_D}" transform="translate(1 1.2)" fill="none" stroke="rgba(156,255,51,0.3)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="${LOGO_D}" fill="none" stroke="rgba(5,9,3,0.78)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <rect x="18" y="21" width="284" height="68" rx="34" fill="url(#bg)" stroke="url(#edge)" stroke-width="1.4" />
+        <rect class="runner" x="18" y="21" width="284" height="68" rx="34" fill="none" stroke="#c9ff85" stroke-width="1.6" pathLength="100" />
+
+        <!-- Graphite 2x2x2 cube with lime light in the seams, after the homepage hero cube -->
+        <g transform="translate(60 55) scale(0.92)">
+          <polygon points="0,-29 25,-14.5 25,14.5 0,29 -25,14.5 -25,-14.5" fill="url(#seam)" stroke="url(#seam)" stroke-width="1.5" stroke-linejoin="round" />
+          <g transform="matrix(1.3 0.75 -1.3 0.75 0 -30)" fill="url(#top)" stroke="#d9e0d0" stroke-opacity="0.6" stroke-width="0.35">${CUBE_TILES}</g>
+          <g transform="matrix(1.3 0.75 0 1.5 -26 -15)" fill="url(#left)" stroke="#a3aa9b" stroke-opacity="0.5" stroke-width="0.35">${CUBE_TILES}</g>
+          <g transform="matrix(1.3 -0.75 0 1.5 0 0)" fill="url(#right)" stroke="#d4ff9c" stroke-opacity="0.6" stroke-width="0.35">${CUBE_TILES}</g>
         </g>
-        <circle cx="56" cy="55" r="28" fill="rgba(156,255,51,0.1)" stroke="rgba(156,255,51,0.45)" stroke-width="1.2"/>
-        <g filter="url(#gl)">
-          <polygon points="56,33 74,43 56,53 38,43" fill="url(#ct)" stroke="#f2ffd9" stroke-width="0.8"/>
-          <polygon points="38,43 56,53 56,75 38,65" fill="url(#cl)" stroke="#a8ff4d" stroke-width="0.7"/>
-          <polygon points="74,43 56,53 56,75 74,65" fill="url(#cr)" stroke="#ccff85" stroke-width="0.7"/>
-        </g>
-        <line x1="100" y1="36" x2="100" y2="74" stroke="rgba(156,255,51,0.42)" stroke-width="1.2"/>
-        <text x="113" y="54" fill="#f5f5f3" font-family="Inter, system-ui, sans-serif" font-size="20.5" font-weight="600" letter-spacing="-0.02em">${title}</text>
-        <text x="113" y="72" fill="rgba(212,245,178,0.8)" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="400">${sub}</text>
+
+        <text x="103" y="47" fill="#b9c4ab" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="500">${sub}</text>
+        <text x="102" y="71" fill="#ffffff" font-family="Inter, system-ui, sans-serif" font-size="22" font-weight="600" letter-spacing="-0.02em">${title}</text>
       </svg>
     `;
   }
@@ -205,7 +215,10 @@
       const isLight = this.getAttribute('theme') === 'light';
       const project = this.getAttribute('project') || (tierKey === 'original' ? 'learnisium-hub' : 'client-site');
       const customProduct = (this.getAttribute('product') || '').trim();
-      const title = customProduct && tierKey === 'original' ? customProduct : s.title;
+      const isOriginal = tierKey === 'original';
+      const title = customProduct && isOriginal ? customProduct : s.title;
+      const subtitle = customProduct && isOriginal ? `An ${s.title} product` : s.subtitle;
+      const label = isOriginal && !customProduct ? `${subtitle} ${title}` : `${title} — ${subtitle}`;
       const caseStudy = (this.getAttribute('case-study') || '').trim();
 
       const params = new URLSearchParams({
@@ -238,10 +251,10 @@
             transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
             will-change: transform; transition: filter 0.35s ease;
           }
-          a:hover .stage { filter: brightness(1.08); }
+          ${isOriginal ? '' : 'a:hover .stage { filter: brightness(1.08); }'}
           .svg {
             position: relative; z-index: 2; width: 100%; height: 100%; display: block; overflow: visible;
-            filter: ${isLight ? 'drop-shadow(0 10px 18px rgba(0,0,0,0.24))' : 'drop-shadow(0 12px 22px rgba(0,0,0,0.55))'};
+            filter: ${isOriginal ? 'drop-shadow(0 4px 8px rgba(0,0,0,0.22))' : isLight ? 'drop-shadow(0 10px 18px rgba(0,0,0,0.24))' : 'drop-shadow(0 12px 22px rgba(0,0,0,0.55))'};
           }
           .runner { stroke-dasharray: 18 82; stroke-linecap: round; animation: run ${s.speed} linear infinite; }
           .floor {
@@ -251,14 +264,15 @@
           }
           @media (prefers-reduced-motion: reduce) { .runner, .floor { animation: none !important; } }
         </style>
-        <a href="${href}" target="_blank" rel="noopener noreferrer" aria-label="${title} — ${s.subtitle}. Visit arcsteadstudio.com">
+        <a href="${href}" target="_blank" rel="noopener noreferrer" aria-label="${label}. Visit arcsteadstudio.com">
           <span class="stage">
-            <span class="floor" aria-hidden="true"></span>
-            ${svgFor(tierKey, title, s.subtitle)}
+            ${isOriginal ? '' : '<span class="floor" aria-hidden="true"></span>'}
+            ${svgFor(tierKey, title, subtitle)}
           </span>
         </a>
       `;
 
+      if (isOriginal) return; // this badge has no hover effect
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       if (matchMedia('(hover: none), (pointer: coarse)').matches) return;
 
