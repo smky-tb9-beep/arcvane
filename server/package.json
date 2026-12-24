@@ -1,0 +1,11 @@
+{
+  "name": "arcstead-mail",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node mail.mjs"
+  },
+  "dependencies": {
+    "nodemailer": "^11.1.0"
+  }
+}
