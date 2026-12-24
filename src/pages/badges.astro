@@ -1,0 +1,430 @@
+---
+import Base from '../layouts/Base.astro';
+import ArcsteadBadge3D from '../components/ArcsteadBadge3D.astro';
+import CtaFooter from '../components/CtaFooter.astro';
+import { BADGES, STUDIO_URL } from '../data/badges';
+import { withBase } from '../lib/url';
+import { BRAND } from '../lib/seo';
+---
+
+<Base
+  title="3D Footer Badges"
+  description={`Hardware-inspired 3D attribution stickers with a running glowing holographic strip for Silver, Gold, Platinum client builds and ${BRAND} Originals like Learnisium Hub.`}
+>
+  <section class="section container badges-hero">
+    <p class="label badges-hero__eyebrow">*Attribution System</p>
+    <h1 class="mega-title" aria-label="3D Studio Seals">STUDIO<span class="star" aria-hidden="true">*</span>SEALS</h1>
+    <p class="badges-hero__lede">
+      Hardware-inspired 3D stickers in {BRAND}'s brushed graphite &amp; electric lime brand colors — each with a
+      <strong>running glowing holographic middle strip</strong> tuned to its tier
+      (<strong>Silver</strong>, <strong>Gold</strong>, <strong>Platinum</strong>, and <strong>Our Original</strong>
+      for in-house products like <strong>Learnisium Hub</strong>). Clicking any seal links straight to
+      <a href={STUDIO_URL} target="_blank" rel="noopener noreferrer">arcsteadstudio.com</a>.
+    </p>
+  </section>
+
+  <!-- 1. All 4 Hardware Badges Showcase -->
+  <section class="section badges-cards" data-tone="ink" aria-labelledby="cards-heading">
+    <div class="container">
+      <div class="section-head">
+        <p class="label">01 / All Four Tier Seals</p>
+        <h2 id="cards-heading" class="h2">Hover to tilt each 3D seal</h2>
+      </div>
+
+      <div class="badges-grid">
+        {BADGES.map((b) => (
+          <article class="badge-slot">
+            <div class="badge-slot__stage">
+              <ArcsteadBadge3D tier={b.id} size="showcase" theme="dark" project={b.exampleProject} />
+            </div>
+            <div class="badge-slot__meta">
+              <span class="label">{b.edition}</span>
+              <p class="badge-slot__desc">{b.description}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Live Footer Simulator -->
+  <section class="section container badges-sim" aria-labelledby="sim-heading">
+    <div class="section-head section-head--row">
+      <div>
+        <p class="label">02 / Footer Size Preview</p>
+        <h2 id="sim-heading" class="h2">How they sit at the bottom of a site</h2>
+      </div>
+      <div class="sim-switch" role="group" aria-label="Footer background preview">
+        <button type="button" class="sim-btn is-active" data-sim-theme="dark">Dark footer</button>
+        <button type="button" class="sim-btn" data-sim-theme="light">Light footer</button>
+      </div>
+    </div>
+
+    <div class="sim-stage" data-sim-stage data-preview="dark">
+      {BADGES.map((b) => (
+        <div class="sim-row">
+          <div class="sim-row__site">
+            <span class="label">{b.isOriginal ? 'In-House Product Footer' : `${b.name} Client Footer`}</span>
+            <p class="sim-row__copy">© 2026 {b.isOriginal ? 'Learnisium Hub' : b.exampleProject.replace(/-/g, ' ')} · All rights reserved</p>
+          </div>
+          <div class="sim-row__badge sim-row__badge--dark">
+            <ArcsteadBadge3D tier={b.id} size="footer" theme="dark" project={b.exampleProject} />
+          </div>
+          <div class="sim-row__badge sim-row__badge--light">
+            <ArcsteadBadge3D tier={b.id} size="footer" theme="light" project={b.exampleProject} />
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- 3. Drop-In Embed Builder -->
+  <section class="section badges-embed" data-tone="deep" aria-labelledby="embed-heading">
+    <div class="container">
+      <div class="section-head">
+        <p class="label">03 / Drop-In Web Component</p>
+        <h2 id="embed-heading" class="h2">Paste into any client footer</h2>
+      </div>
+
+      <div class="embed-box">
+        <div class="embed-controls">
+          <label class="field">
+            <span class="label">Tier</span>
+            <select data-eb-tier>
+              <option value="silver">Silver — Digital Services</option>
+              <option value="gold">Gold — Advanced Solutions</option>
+              <option value="platinum" selected>Platinum — Enterprise Grade</option>
+              <option value="original">Our Product — By ArcStead Studio</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="label">Size</span>
+            <select data-eb-size>
+              <option value="footer" selected>Footer Size (236 × 82)</option>
+              <option value="showcase">Showcase Size (304 × 106)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="label">Footer Theme</span>
+            <select data-eb-theme>
+              <option value="dark" selected>Dark</option>
+              <option value="light">Light</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="label">Project Slug (UTM)</span>
+            <input type="text" value="learnisium-hub" data-eb-project placeholder="e.g. nasir-polyclinic" />
+          </label>
+          <label class="field">
+            <span class="label">Case Study Slug (optional)</span>
+            <input type="text" value="" data-eb-case placeholder="e.g. learnisium-hub" />
+          </label>
+          <label class="field">
+            <span class="label">Custom Product Line (optional)</span>
+            <input type="text" value="" data-eb-product placeholder="e.g. LEARNISIUM HUB" />
+          </label>
+        </div>
+
+        <div class="embed-live" data-eb-stage data-theme="dark">
+          <div data-eb-mount></div>
+        </div>
+
+        <div class="embed-code-wrap">
+          <pre class="embed-code"><code data-eb-code></code></pre>
+          <button type="button" class="embed-copy" data-eb-copy>Copy snippet</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <CtaFooter />
+</Base>
+
+<script is:inline src={withBase('/badge.js')}></script>
+
+<script>
+  import { onPage } from '../scripts/motion/transitions';
+
+  onPage(() => {
+    const simStage = document.querySelector<HTMLElement>('[data-sim-stage]');
+    const simBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-sim-theme]')];
+    const onSimClick = (e: Event) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      const mode = btn.dataset.simTheme ?? 'dark';
+      if (simStage) simStage.dataset.preview = mode;
+      simBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+    };
+    simBtns.forEach((b) => b.addEventListener('click', onSimClick));
+
+    const tierEl = document.querySelector<HTMLSelectElement>('[data-eb-tier]');
+    const sizeEl = document.querySelector<HTMLSelectElement>('[data-eb-size]');
+    const themeEl = document.querySelector<HTMLSelectElement>('[data-eb-theme]');
+    const projEl = document.querySelector<HTMLInputElement>('[data-eb-project]');
+    const caseEl = document.querySelector<HTMLInputElement>('[data-eb-case]');
+    const prodEl = document.querySelector<HTMLInputElement>('[data-eb-product]');
+    const stageEl = document.querySelector<HTMLElement>('[data-eb-stage]');
+    const mountEl = document.querySelector<HTMLElement>('[data-eb-mount]');
+    const codeEl = document.querySelector<HTMLElement>('[data-eb-code]');
+    const copyBtn = document.querySelector<HTMLButtonElement>('[data-eb-copy]');
+
+    const update = () => {
+      if (!tierEl || !sizeEl || !themeEl || !projEl || !stageEl || !mountEl || !codeEl) return;
+      const tier = tierEl.value;
+      const size = sizeEl.value;
+      const theme = themeEl.value;
+      const project = (projEl.value || 'client-site').trim().replace(/[^a-zA-Z0-9_-]/g, '-');
+      const caseStudy = (caseEl?.value || '').trim().replace(/[^a-zA-Z0-9_-]/g, '-');
+      const product = (prodEl?.value || '').trim();
+
+      stageEl.dataset.theme = theme;
+      mountEl.innerHTML = '';
+      const el = document.createElement('arcstead-badge');
+      el.setAttribute('tier', tier);
+      el.setAttribute('size', size);
+      el.setAttribute('theme', theme);
+      el.setAttribute('project', project);
+      if (caseStudy) el.setAttribute('case-study', caseStudy);
+      if (product) el.setAttribute('product', product);
+      mountEl.appendChild(el);
+
+      const extras = [
+        caseStudy ? ` case-study="${caseStudy}"` : '',
+        product ? ` product="${product}"` : '',
+      ].join('');
+
+      codeEl.textContent =
+`<script src="https://arcsteadstudio.com/badge.js" defer><\/script>
+<arcstead-badge tier="${tier}" size="${size}" theme="${theme}" project="${project}"${extras}></arcstead-badge>`;
+    };
+
+    const onCopy = async () => {
+      if (!codeEl || !copyBtn) return;
+      try {
+        await navigator.clipboard.writeText(codeEl.textContent ?? '');
+        const prev = copyBtn.textContent;
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => { copyBtn.textContent = prev; }, 1800);
+      } catch {}
+    };
+
+    [tierEl, sizeEl, themeEl, projEl, caseEl, prodEl].forEach((el) => el?.addEventListener('input', update));
+    copyBtn?.addEventListener('click', onCopy);
+    update();
+
+    return () => {
+      simBtns.forEach((b) => b.removeEventListener('click', onSimClick));
+      [tierEl, sizeEl, themeEl, projEl, caseEl, prodEl].forEach((el) => el?.removeEventListener('input', update));
+      copyBtn?.removeEventListener('click', onCopy);
+    };
+  });
+</script>
+
+<style>
+  .badges-hero {
+    padding-top: 150px;
+    padding-bottom: clamp(48px, 6vw, 88px);
+  }
+  .badges-hero__eyebrow {
+    color: var(--c-accent-ink);
+    margin-bottom: 14px;
+  }
+  .badges-hero__lede {
+    margin-top: clamp(20px, 3vw, 32px);
+    max-width: 64ch;
+    font-size: clamp(1.05rem, 1.35vw, 1.25rem);
+    line-height: 1.55;
+    color: var(--c-text);
+  }
+  .badges-hero__lede strong { color: var(--c-ink); }
+  .badges-hero__lede a {
+    color: var(--c-accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .section-head { margin-bottom: clamp(28px, 4vw, 48px); }
+  .section-head--row {
+    display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px;
+  }
+  .section-head .h2 { margin-top: 8px; }
+
+  .badges-cards { padding-block: clamp(64px, 8vw, 112px); }
+  .badges-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(24px, 2.8vw, 36px);
+  }
+  @media (max-width: 900px) {
+    .badges-grid { grid-template-columns: 1fr; }
+  }
+
+  .badge-slot {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 28px 22px 24px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--c-line);
+  }
+  .badge-slot__stage {
+    display: grid;
+    place-items: center;
+    padding-block: 24px;
+  }
+  .badge-slot__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--c-line);
+  }
+  .badge-slot__desc {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--c-text);
+  }
+
+  /* Footer simulator */
+  .badges-sim { padding-block: clamp(64px, 8vw, 112px); }
+  .sim-switch {
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid var(--c-line);
+    background: var(--c-surface);
+  }
+  .sim-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--c-text);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 8px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.25s, color 0.25s;
+  }
+  .sim-btn.is-active {
+    background: var(--c-ink);
+    color: var(--c-bg);
+  }
+
+  .sim-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: clamp(20px, 3vw, 36px);
+    border-radius: 24px;
+    border: 1px solid var(--c-line);
+    transition: background-color 0.4s ease, color 0.4s ease;
+  }
+  .sim-stage[data-preview='dark'] { background: #141518; color: #f5f5f3; }
+  .sim-stage[data-preview='light'] { background: #f5f3ed; color: #121212; }
+
+  .sim-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 24px;
+    padding: 20px 24px;
+    border-radius: 16px;
+    border: 1px solid rgba(128, 128, 128, 0.2);
+  }
+  .sim-row__site { display: flex; flex-direction: column; gap: 4px; }
+  .sim-row__copy {
+    margin: 0; font-size: 0.92rem; opacity: 0.72; text-transform: capitalize;
+  }
+
+  .sim-stage[data-preview='dark'] .sim-row__badge--light { display: none; }
+  .sim-stage[data-preview='light'] .sim-row__badge--dark { display: none; }
+
+  /* Embed builder */
+  .badges-embed { padding-block: clamp(64px, 8vw, 112px); }
+  .embed-box {
+    display: grid;
+    gap: 24px;
+    padding: clamp(20px, 3vw, 36px);
+    border-radius: 24px;
+    background: var(--c-panel);
+    border: 1px solid var(--c-line);
+  }
+  .embed-controls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 960px) {
+    .embed-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .embed-controls { grid-template-columns: 1fr; }
+  }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field select,
+  .field input {
+    appearance: none;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--c-line);
+    background: var(--c-field);
+    color: var(--c-ink);
+    font: inherit;
+    font-size: 0.92rem;
+  }
+
+  .embed-live {
+    min-height: 180px;
+    padding: 40px 24px;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--c-line);
+    transition: background-color 0.35s ease;
+  }
+  .embed-live[data-theme='dark'] { background: #141518; }
+  .embed-live[data-theme='light'] { background: #f4f2ec; }
+
+  .embed-code-wrap {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 20px;
+    border-radius: 14px;
+    background: #141518;
+    color: #e6f5d6;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .embed-code {
+    margin: 0;
+    font-family: var(--f-mono);
+    font-size: 0.82rem;
+    line-height: 1.55;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .embed-copy {
+    appearance: none;
+    border: 1px solid #9cff33;
+    background: #9cff33;
+    color: #0d0d0d;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 10px 20px;
+    border-radius: 999px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .embed-copy:hover { transform: translateY(-1px); }
+</style>
