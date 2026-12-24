@@ -52,7 +52,7 @@ export const BADGES: readonly BadgeSpec[] = [
     title: 'Arcstead Studio',
     subtitle: 'A product of',
     tagline: 'A product of Arcstead Studio',
-    description: 'Graphite capsule with a fine electric-lime (#9cff33) edge and the studio’s graphite cube, lit from within.',
+    description: 'Smoked graphite-glass capsule wrapped in ArcStead’s electric-lime (#9cff33) plasma ribbon with a graphite 3D cube and engraved studio mark.',
     exampleProject: 'learnisium-hub',
     isOriginal: true,
   },
