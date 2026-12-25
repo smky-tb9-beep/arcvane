@@ -269,7 +269,7 @@ const FACE_FOR = ['top', 'right', 'bottom'];
     };
     // First visit: the cube spins in once the preloader's glass has lifted, not underneath it.
     // Never rely on the event alone: also start when the preloader is done or gone, and after 9 s
-    // unless the visitor is still in the intro (film, launch teaser or enter ring), which hides the hero.
+    // unless the visitor is still in the intro (launch teaser or enter ring), which hides the hero.
     const pre = document.querySelector('.preloader');
     const waiting = !!pre && pre.isConnected && !pre.classList.contains('is-done');
     let preMo: MutationObserver | null = null;
