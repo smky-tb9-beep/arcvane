@@ -2,6 +2,7 @@
 // Settings come from environment variables; GMAIL_APP_PASSWORD is the only one that must be set.
 import { createServer } from 'node:http';
 import nodemailer from 'nodemailer';
+import { enquiryHtml } from './template.mjs';
 
 const env = process.env;
 const USER = env.GMAIL_USER || 'arcsteadstudio@gmail.com';
@@ -93,6 +94,7 @@ async function handle(req) {
         '',
         e.description,
       ].join('\n'),
+      html: enquiryHtml(e),
     });
     console.log('[mail] Enquiry sent.');
     return [200, ''];

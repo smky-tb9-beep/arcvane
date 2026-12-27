@@ -12,7 +12,7 @@ FROM node:22-alpine AS mail
 WORKDIR /opt/mail
 COPY server/package*.json ./
 RUN npm ci --omit=dev
-COPY server/mail.mjs ./
+COPY server/mail.mjs server/template.mjs ./
 # Node itself and the libraries it needs, to run inside the nginx image below.
 RUN mkdir bin lib && cp /usr/local/bin/node bin/ && cp /usr/lib/libstdc++.so.6 /usr/lib/libgcc_s.so.1 lib/
 
